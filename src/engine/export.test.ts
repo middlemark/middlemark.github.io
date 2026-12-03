@@ -5,10 +5,11 @@ import { createTrip, typeIndex } from './allocation';
 import { buildTripWorkbook } from '../export/workbook';
 import { writeXlsx } from '../export/xlsx';
 import { writeOds } from '../export/ods';
+import { en } from '../i18n/en';
 
 const lib = { items: [], customTypes: [] };
 const trip = { ...createTrip(lib, 'Test & <Trip>'), crag: "O'Brien Wall" };
-const wb = buildTripWorkbook(trip, typeIndex(trip, lib));
+const wb = buildTripWorkbook(trip, typeIndex(trip, lib), en);
 
 describe('spreadsheet export', () => {
   it('builds trip, checklist and shared-load sheets', () => {

@@ -1,73 +1,59 @@
-import {
-  SECTION_META,
-  SUBDOMAIN_META,
-  UNIT_META,
-  type ChecklistLine,
-  type EquipmentType,
-  type SectionId,
-  type SubDomain,
-  type TripPlan,
-} from '../domain/types';
+import type { ChecklistLine, EquipmentType, SectionId, SubDomain, TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
-
-export function formatQty(line: ChecklistLine, type: EquipmentType): string {
-  if (type.unit === 'count') return `${line.qty}×`;
-  return `${line.qty} ${UNIT_META[type.unit].short}`;
-}
-
-export function attrText(line: ChecklistLine, type: EquipmentType): string {
-  return (type.attrs ?? [])
-    .filter((a) => line.attrs[a.key])
-    .map((a) => `${line.attrs[a.key]}${a.unit ?? ''}`)
-    .join(' · ');
-}
-
-export function carrierText(trip: TripPlan, line: ChecklistLine): string {
-  if (line.carrier === 'split') return 'split load';
-  if (!line.carrier) return 'UNASSIGNED';
-  return trip.climbers.find((c) => c.id === line.carrier)?.name ?? line.carrier;
-}
+import { attrText, carrierText, formatAlert, qtyText, typeText, type Messages } from '../i18n';
 
 /** Plain-text trip summary for messaging apps / notes. */
-export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>): string {
+export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages): string {
   const { rows, totals, readiness, alerts, climbers } = analyze(trip, types);
   const out: string[] = [];
   out.push(`⛰ ${trip.name}${trip.crag ? ` — ${trip.crag}` : ''}`);
   out.push(
-    `${trip.date} · ${trip.partySize} climbers (${climbers.map((c) => `${c.name}${c.role === 'leader' ? ' ★' : ''}`).join(', ')}) · ${trip.durationHours} h · ${trip.bolting}` +
-      (trip.maxRappelM ? ` · max rappel ${trip.maxRappelM} m` : ''),
+    [
+      trip.date,
+      `${m.summary.climbers(trip.partySize)} (${climbers.map((c) => `${c.name}${c.role === 'leader' ? ' ★' : ''}`).join(', ')})`,
+      m.trip.hours(trip.durationHours),
+      m.bolting[trip.bolting],
+      trip.maxRappelM ? m.print.maxRappel(trip.maxRappelM) : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
   );
-  out.push(`Water ${totals.waterL}/${totals.waterRequiredL} L · Food ${totals.kcal} kcal · Ready ${readiness.overall}%`);
+  out.push(m.summary.line(totals.waterL, totals.waterRequiredL, totals.kcal, readiness.overall));
   if (alerts.length) {
-    out.push('', 'ALERTS');
-    for (const a of alerts) out.push(`  ${a.level === 'danger' ? '‼' : a.level === 'warning' ? '!' : 'i'} ${a.title}`);
+    out.push('', m.summary.alerts);
+    for (const a of alerts) {
+      const icon = a.level === 'danger' ? '‼' : a.level === 'warning' ? '!' : 'i';
+      out.push(`  ${icon} ${formatAlert(a, { m, trip, types }).title}`);
+    }
   }
 
   const sections: SectionId[] = ['sport', 'multipitch', 'shared'];
   const domains: SubDomain[] = ['climbing', 'outdoor'];
   for (const s of sections) {
     if (!trip.sections[s]) continue;
-    out.push('', `== ${SECTION_META[s].title.toUpperCase()} ==`);
+    out.push('', `== ${m.sections[s].title.toUpperCase()} ==`);
     for (const d of domains) {
       const inPanel = rows.filter((r) => r.type.section === s && r.type.subDomain === d && r.line.qty > 0);
       if (!inPanel.length) continue;
-      out.push(`-- ${SUBDOMAIN_META[d]}`);
-      const team = inPanel.filter((r) => !r.line.climberId);
-      for (const r of team) out.push(lineText(r.line, r.type, `→ ${carrierText(trip, r.line)}`));
+      out.push(`-- ${m.domains[d]}`);
+      for (const r of inPanel.filter((r) => !r.line.climberId)) {
+        out.push(lineText(r.line, r.type, m, `→ ${carrierText(trip, r.line, m)}`));
+      }
       for (const c of climbers) {
         const mine = inPanel.filter((r) => r.line.climberId === c.id);
         if (!mine.length) continue;
         out.push(`  ${c.name}:`);
-        for (const r of mine) out.push('  ' + lineText(r.line, r.type));
+        for (const r of mine) out.push('  ' + lineText(r.line, r.type, m));
       }
     }
   }
   return out.join('\n');
 }
 
-function lineText(line: ChecklistLine, type: EquipmentType, suffix = ''): string {
+function lineText(line: ChecklistLine, type: EquipmentType, m: Messages, suffix = ''): string {
   const box = line.packed ? '[x]' : '[ ]';
-  const name = line.name ? `${type.label}: ${line.name}` : type.label;
-  const extra = [attrText(line, type), line.notes].filter(Boolean).join(' · ');
-  return `  ${box} ${formatQty(line, type)} ${name}${extra ? ` (${extra})` : ''}${suffix ? ` ${suffix}` : ''}`;
+  const label = typeText(type, m).label;
+  const name = line.name ? `${label}: ${line.name}` : label;
+  const extra = [attrText(line, type, m), line.notes].filter(Boolean).join(' · ');
+  return `  ${box} ${qtyText(line.qty, type, m)} ${name}${extra ? ` (${extra})` : ''}${suffix ? ` ${suffix}` : ''}`;
 }

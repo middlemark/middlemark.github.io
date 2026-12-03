@@ -1,0 +1,10 @@
+{
+  "name": "Middlemark — climbing gear planner",
+  "short_name": "Middlemark",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#1f2a26",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

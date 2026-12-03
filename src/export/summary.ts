@@ -1,5 +1,6 @@
 import type { ChecklistLine, EquipmentType, SectionId, SubDomain, TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
+import { formatDms, formatPoint, navLinks } from '../geo/parse';
 import { attrText, carrierText, formatAlert, qtyText, typeText, type Messages } from '../i18n';
 
 /** Plain-text trip summary for messaging apps / notes. */
@@ -19,6 +20,9 @@ export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>, m
       .join(' · '),
   );
   out.push(m.summary.line(totals.waterL, totals.waterRequiredL, totals.kcal, readiness.overall));
+  const { parking, base } = trip.location ?? {};
+  if (parking) out.push(`🅿 ${m.summary.parking}: ${navLinks(parking).google}`);
+  if (base) out.push(`▲ ${m.summary.base}: ${formatPoint(base)} (${formatDms(base)}) ${navLinks(base).google}`);
   if (alerts.length) {
     out.push('', m.summary.alerts);
     for (const a of alerts) {

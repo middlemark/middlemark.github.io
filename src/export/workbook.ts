@@ -1,5 +1,6 @@
 import type { EquipmentType, SectionId, TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
+import { formatDms, formatPoint, navLinks } from '../geo/parse';
 import { attrText, carrierText, formatAlert, typeText, type Messages } from '../i18n';
 
 /** Format-neutral spreadsheet model, rendered to .xlsx or .ods by the writers. */
@@ -41,6 +42,10 @@ export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentTy
   const overview: SheetRow[] = [
     { cells: [trip.name], style: 'title' },
     { cells: [S.crag, trip.crag] },
+    ...(trip.location?.parking
+      ? [{ cells: [S.parking, formatPoint(trip.location.parking)] }, { cells: [S.navigate, navLinks(trip.location.parking).google] }]
+      : []),
+    ...(trip.location?.base ? [{ cells: [S.base, formatPoint(trip.location.base)] }, { cells: [S.baseDms, formatDms(trip.location.base)] }] : []),
     { cells: [S.date, trip.date] },
     { cells: [S.duration, trip.durationHours] },
     { cells: [S.party, trip.partySize] },

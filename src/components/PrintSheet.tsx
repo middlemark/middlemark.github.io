@@ -1,5 +1,6 @@
 import type { SectionId, SubDomain } from '../domain/types';
 import { attrText, carrierText, formatAlert, qtyText, typeText, useI18n } from '../i18n';
+import { formatDms, formatPoint } from '../geo/parse';
 import { useTripView } from '../state/tripContext';
 
 const SECTIONS: SectionId[] = ['sport', 'multipitch', 'shared'];
@@ -27,6 +28,20 @@ export function PrintSheet() {
           {m.units.liters.short} · {P.food} {totals.kcal} {m.units.kcal.short} · {P.ready} {readiness.overall}%
           {filter !== 'all' && ` · ${P.filterOnly(m.status.filters[filter])}`}
         </p>
+        {(trip.location?.parking || trip.location?.base) && (
+          <p className="print-location">
+            {trip.location.parking && (
+              <span>
+                {P.parking}: <bdi dir="ltr">{formatPoint(trip.location.parking)}</bdi>
+              </span>
+            )}
+            {trip.location.base && (
+              <span>
+                <b>{P.rescue}:</b> <bdi dir="ltr">{formatDms(trip.location.base)} · {formatPoint(trip.location.base)}</bdi>
+              </span>
+            )}
+          </p>
+        )}
       </header>
 
       {alerts.length > 0 && (

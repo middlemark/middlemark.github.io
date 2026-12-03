@@ -1,5 +1,5 @@
 import { BUILTIN_BY_ID } from '../domain/catalog';
-import { SECTION_META, type ChecklistLine, type ClimberId, type EquipmentType, type SectionId, type TripPlan } from '../domain/types';
+import type { BoltingStyle, ChecklistLine, ClimberId, EquipmentType, PartySize, SectionId, TripPlan } from '../domain/types';
 import { activeClimbers, activeLines, recommendedAnchorLockers } from './allocation';
 
 export const LITERS_PER_PERSON_HOUR = 0.5;
@@ -10,13 +10,27 @@ export type AlertFix =
   | { kind: 'setQty'; lineId: string; qty: number }
   | { kind: 'enableSection'; section: SectionId };
 
+/**
+ * Alert facts only. Wording lives in the i18n layer (formatAlert), so the
+ * same alert can be shown in any language.
+ */
+export type AlertData =
+  | { kind: 'critical-gates' }
+  | { kind: 'rappel-no-rope'; rappelM: number; section: SectionId; off: boolean }
+  | { kind: 'rappel-rope-unknown'; rappelM: number }
+  | { kind: 'rappel-tag-line'; rappelM: number; ropeM: number }
+  | { kind: 'hydration'; haveL: number; needL: number; party: PartySize; hours: number }
+  | { kind: 'anchor-lockers'; party: PartySize; have: number; need: number }
+  | { kind: 'carriers' }
+  | { kind: 'rack'; style: Exclude<BoltingStyle, 'bolted'> };
+
 export interface Alert {
-  id: string;
+  id: AlertData['kind'];
   level: AlertLevel;
-  title: string;
-  detail: string;
+  data: AlertData;
+  /** Rows the alert is about (shown, highlighted and listed in the detail). */
   lineIds?: string[];
-  fix?: { label: string; action: AlertFix };
+  fix?: AlertFix;
 }
 
 type Row = { line: ChecklistLine; type: EquipmentType };
@@ -105,65 +119,51 @@ export function computeReadiness(trip: TripPlan, rows: Row[], totals: Totals): R
 
 export function evaluate(trip: TripPlan, rows: Row[], totals: Totals): Alert[] {
   const alerts: Alert[] = [];
-  const climberName = new Map(trip.climbers.map((c) => [c.id, c.name]));
-  const label = (r: Row) =>
-    `${r.line.name || r.type.label}${r.line.climberId ? ` (${climberName.get(r.line.climberId)})` : ''}`;
+  const push = (level: AlertLevel, data: AlertData, extra: Partial<Alert> = {}) =>
+    alerts.push({ id: data.kind, level, data, ...extra });
   const bringing = rows.filter((r) => r.line.qty > 0);
 
   // 1. Critical pre-climb gates
   const gates = bringing.filter((r) => r.type.critical && !r.line.verified);
-  if (gates.length) {
-    alerts.push({
-      id: 'critical-gates',
-      level: 'danger',
-      title: `${gates.length} safety-critical check${gates.length > 1 ? 's' : ''} not verified`,
-      detail: gates.map((r) => `${label(r)}: ${r.type.verify}`).join(' · '),
-      lineIds: gates.map((r) => r.line.id),
-    });
-  }
+  if (gates.length) push('danger', { kind: 'critical-gates' }, { lineIds: gates.map((r) => r.line.id) });
 
   // 2. Rappel vs. rope length
   if (trip.maxRappelM > 0) {
     const ropeSection = BUILTIN_BY_ID.get('rope')!.section;
     if (!bringing.some((r) => r.type.role === 'rope')) {
       const off = !trip.sections[ropeSection];
-      alerts.push({
-        id: 'rappel-no-rope',
-        level: 'warning',
-        title: 'Rappel planned but no rope in the plan',
-        detail: off
-          ? `A ${trip.maxRappelM} m rappel needs a rope, but the ${SECTION_META[ropeSection].title} section (where the rope lives) is turned off.`
-          : `A ${trip.maxRappelM} m rappel needs a rope. Add one to the plan.`,
-        fix: off ? { label: 'Enable section', action: { kind: 'enableSection', section: ropeSection } } : undefined,
-      });
+      push(
+        'warning',
+        { kind: 'rappel-no-rope', rappelM: trip.maxRappelM, section: ropeSection, off },
+        { fix: off ? { kind: 'enableSection', section: ropeSection } : undefined },
+      );
     } else if (totals.ropeLengthM === 0) {
-      alerts.push({
-        id: 'rappel-rope-unknown',
-        level: 'warning',
-        title: 'Rope length missing',
-        detail: `Enter the dynamic rope length to check the ${trip.maxRappelM} m rappel.`,
-        lineIds: bringing.filter((r) => r.type.role === 'rope').map((r) => r.line.id),
-      });
+      push(
+        'warning',
+        { kind: 'rappel-rope-unknown', rappelM: trip.maxRappelM },
+        { lineIds: bringing.filter((r) => r.type.role === 'rope').map((r) => r.line.id) },
+      );
     } else if (totals.tagLineRequired && !totals.tagLineReady) {
       const tag = rows.find((r) => r.type.role === 'tagLine');
-      alerts.push({
-        id: 'rappel-tag-line',
-        level: 'danger',
-        title: 'Rappel exceeds half the rope',
-        detail: `Max rappel ${trip.maxRappelM} m > ${totals.ropeLengthM / 2} m (half of ${totals.ropeLengthM} m rope) and no tag line is marked ready.`,
-        lineIds: tag ? [tag.line.id] : undefined,
-        fix: tag && tag.line.qty <= 0 ? { label: 'Add tag line', action: { kind: 'setQty', lineId: tag.line.id, qty: 1 } } : undefined,
-      });
+      push(
+        'danger',
+        { kind: 'rappel-tag-line', rappelM: trip.maxRappelM, ropeM: totals.ropeLengthM },
+        {
+          lineIds: tag ? [tag.line.id] : undefined,
+          fix: tag && tag.line.qty <= 0 ? { kind: 'setQty', lineId: tag.line.id, qty: 1 } : undefined,
+        },
+      );
     }
   }
 
   // 3. Hydration aggregation
   if (totals.waterL < totals.waterRequiredL) {
-    alerts.push({
-      id: 'hydration',
-      level: 'warning',
-      title: `Water short by ${round(totals.waterRequiredL - totals.waterL)} L`,
-      detail: `${totals.waterL} L planned across all sections vs. ${totals.waterRequiredL} L needed (${LITERS_PER_PERSON_HOUR} L × ${trip.partySize} climbers × ${trip.durationHours} h).`,
+    push('warning', {
+      kind: 'hydration',
+      haveL: totals.waterL,
+      needL: totals.waterRequiredL,
+      party: trip.partySize,
+      hours: trip.durationHours,
     });
   }
 
@@ -174,40 +174,25 @@ export function evaluate(trip: TripPlan, rows: Row[], totals: Totals): Alert[] {
     const need = recommendedAnchorLockers(trip.partySize);
     const first = rows.find((r) => r.type.role === 'anchorLocker');
     if (have < need && first) {
-      alerts.push({
-        id: 'anchor-lockers',
-        level: 'warning',
-        title: `Party of ${trip.partySize}: ${need - have} more anchor locker${need - have > 1 ? 's' : ''} recommended`,
-        detail: `${have} HMS masterpoint locker${have === 1 ? '' : 's'} planned; ${need} recommended so every climber can clip the masterpoint.`,
-        lineIds: lockers.map((r) => r.line.id),
-        fix: { label: `Set to ${need}`, action: { kind: 'setQty', lineId: first.line.id, qty: first.line.qty + (need - have) } },
-      });
+      push(
+        'warning',
+        { kind: 'anchor-lockers', party: trip.partySize, have, need },
+        {
+          lineIds: lockers.map((r) => r.line.id),
+          fix: { kind: 'setQty', lineId: first.line.id, qty: first.line.qty + (need - have) },
+        },
+      );
     }
   }
 
   // 5. Shared load balance
   const unassigned = bringing.filter((r) => r.type.allocation === 'shared' && counts(r, totals) && !r.line.carrier);
-  if (unassigned.length) {
-    alerts.push({
-      id: 'carriers',
-      level: 'warning',
-      title: `${unassigned.length} shared item${unassigned.length > 1 ? 's have' : ' has'} no carrier`,
-      detail: unassigned.map(label).join(', '),
-      lineIds: unassigned.map((r) => r.line.id),
-    });
-  }
+  if (unassigned.length) push('warning', { kind: 'carriers' }, { lineIds: unassigned.map((r) => r.line.id) });
 
   // 6. Rack hint for non-sport routes
   if (trip.bolting !== 'bolted') {
     const hasRack = rows.some((r) => !r.type.builtin && r.type.section === 'shared' && r.type.subDomain === 'climbing' && r.line.qty > 0);
-    if (!hasRack) {
-      alerts.push({
-        id: 'rack',
-        level: 'info',
-        title: `${trip.bolting === 'trad' ? 'Trad' : 'Mixed'} route: no protection rack listed`,
-        detail: 'The default catalog has no cams or nuts. Use "+ Add item or type" in Shared → Climbing to add your rack.',
-      });
-    }
+    if (!hasRack) push('info', { kind: 'rack', style: trip.bolting });
   }
 
   return alerts;

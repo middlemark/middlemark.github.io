@@ -73,7 +73,7 @@ describe('rules', () => {
   it('flags a planned rappel when the rope section is off', () => {
     const t = { ...createTrip(lib), maxRappelM: 25, sections: { sport: false, multipitch: true, shared: true } };
     const a = run(t).alerts.find((x) => x.id === 'rappel-no-rope')!;
-    expect(a.fix?.action).toEqual({ kind: 'enableSection', section: 'sport' });
+    expect(a.fix).toEqual({ kind: 'enableSection', section: 'sport' });
   });
 
   it('flags a rappel longer than half the rope without a ready tag line', () => {
@@ -110,7 +110,7 @@ describe('rules', () => {
     const t3 = setPartySize(t2, 3);
     const alert = run(t3).alerts.find((a) => a.id === 'anchor-lockers')!;
     expect(alert).toBeDefined();
-    expect(alert.fix?.action).toMatchObject({ kind: 'setQty', qty: 5 });
+    expect(alert.fix).toMatchObject({ kind: 'setQty', qty: 5 });
   });
 
   it('gates unverified safety-critical items and clears when verified', () => {

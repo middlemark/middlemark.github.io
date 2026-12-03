@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { GeoPoint, TripLocation } from '../domain/types';
 import { distanceM, formatPoint, navLinks, parseLocation } from '../geo/parse';
+import { loadCommunityCrags } from '../crags/community';
 import { searchOpenBeta, searchPlaces, searchSaved, type PlaceResult } from '../geo/search';
+import type { CragRecord } from '../domain/types';
 import { parseWaypoints, type Waypoint } from '../geo/waypoints';
 import { useI18n } from '../i18n';
 import { useStore } from '../state/store';
@@ -35,6 +37,21 @@ export function LocationPanel() {
   const [focus, setFocus] = useState<{ point: GeoPoint; key: number }>();
   const [fileWaypoints, setFileWaypoints] = useState<Waypoint[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [community, setCommunity] = useState<CragRecord[]>([]);
+
+  useEffect(() => {
+    let live = true;
+    loadCommunityCrags().then((list) => live && setCommunity(list));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  /** Saved crags, then community crags the user hasn't saved (a saved copy wins). */
+  const offline = (q: string) => {
+    const mine = new Set(state.library.crags.map((c) => c.id));
+    return [...searchSaved(q, state.library.crags), ...searchSaved(q, community.filter((c) => !mine.has(c.id)), 'community')];
+  };
 
   const setLocation = (patch: Partial<TripLocation>) => {
     const next = { ...loc, ...patch };
@@ -54,7 +71,7 @@ export function LocationPanel() {
   useEffect(() => {
     const q = query.trim();
     if (!q || parsed) return;
-    const saved = searchSaved(q, state.library.crags);
+    const saved = offline(q);
     if (q.length < 3) return;
     const ctrl = new AbortController();
     const timer = window.setTimeout(() => {
@@ -85,7 +102,9 @@ export function LocationPanel() {
       ctrl.abort();
       window.clearTimeout(timer);
     };
-  }, [query, parsed, locale, state.library.crags]);
+    // offline() reads the same saved and community lists listed here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, parsed, locale, state.library.crags, community]);
 
   const choose = (r: PlaceResult, kind: PointKind) => {
     if (r.saved) {
@@ -126,7 +145,7 @@ export function LocationPanel() {
   const query_ = query.trim();
   const showLive = query_ && !parsed && query_.length >= 3;
   const results = search.kind === 'results' ? search.results : [];
-  const savedNow = query_ && !parsed ? searchSaved(query_, state.library.crags) : [];
+  const savedNow = query_ && !parsed ? offline(query_) : [];
   const listed = showLive && search.kind === 'results' ? results : savedNow;
 
   return (

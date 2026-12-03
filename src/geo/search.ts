@@ -8,7 +8,7 @@ export interface PlaceResult {
   /** Region / path, e.g. "Boulder, Colorado, USA". */
   detail: string;
   point: GeoPoint;
-  source: 'saved' | 'OpenBeta' | 'OpenStreetMap';
+  source: 'saved' | 'community' | 'OpenBeta' | 'OpenStreetMap';
   /** Number of routes, when the source knows it. */
   climbs?: number;
   /** OSM climbing tag value (crag, area, route_bottom…) for map spots. */
@@ -25,13 +25,13 @@ function withTimeout(signal?: AbortSignal, ms = TIMEOUT_MS): AbortSignal {
   return signal ? AbortSignal.any([signal, t]) : t;
 }
 
-/** Saved crags first: instant and offline. */
-export function searchSaved(q: string, crags: CragRecord[]): PlaceResult[] {
+/** Saved and community crags first: instant and offline. Matches either language's name. */
+export function searchSaved(q: string, crags: CragRecord[], source: 'saved' | 'community' = 'saved'): PlaceResult[] {
   const needle = q.trim().toLocaleLowerCase();
   if (!needle) return [];
   return crags
-    .filter((c) => c.name.toLocaleLowerCase().includes(needle) && (c.base || c.parking))
-    .map((c) => ({ id: `saved:${c.id}`, name: c.name, detail: c.notes, point: (c.base ?? c.parking)!, source: 'saved' as const, saved: c }));
+    .filter((c) => (c.base || c.parking) && [c.name, c.altName ?? ''].some((n) => n.toLocaleLowerCase().includes(needle)))
+    .map((c) => ({ id: `${source}:${c.id}`, name: c.name, detail: [c.altName, c.notes].filter(Boolean).join(' · '), point: (c.base ?? c.parking)!, source, saved: c }));
 }
 
 interface OpenBetaArea {

@@ -1,4 +1,4 @@
-import { UNIT_META, type ChecklistLine, type EquipmentType } from '../domain/types';
+import type { ChecklistLine, EquipmentType } from '../domain/types';
 
 type Row = { line: ChecklistLine; type: EquipmentType };
 
@@ -7,10 +7,6 @@ export interface Group {
   id: string;
   type: EquipmentType;
   rows: Row[];
-}
-
-export function qtyText(qty: number, type: EquipmentType): string {
-  return type.unit === 'count' ? `×${qty}` : `${qty} ${UNIT_META[type.unit].short}`;
 }
 
 /** Group rows by groupId, keeping first-seen order. */

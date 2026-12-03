@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { SECTION_META, SUBDOMAIN_META, type ChecklistLine, type ClimberId, type EquipmentType, type SectionId, type SubDomain } from '../domain/types';
+import type { ChecklistLine, ClimberId, EquipmentType, SectionId, SubDomain } from '../domain/types';
 import { counts, isReady } from '../engine/rules';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { useUI } from '../state/uiContext';
-import { qtyText } from './matrixUtils';
+import { qtyText, typeText, useT } from '../i18n';
 import { Meter } from './StatusStrip';
 import { initials } from './initials';
 
@@ -16,6 +16,8 @@ const DOMAINS: SubDomain[] = ['climbing', 'outdoor'];
 export function PackView() {
   const { dispatch } = useStore();
   const { analysis, trip } = useTripView();
+  const m = useT();
+  const P = m.pack;
   const { packClimber, setPackClimber, filter } = useUI();
   const [hidePacked, setHidePacked] = useState(false);
   const { climbers, readiness, totals } = analysis;
@@ -33,7 +35,7 @@ export function PackView() {
   return (
     <div className="pack">
       <div className="pack-head card">
-        <div className="pack-climbers" role="tablist" aria-label="Whose pack">
+        <div className="pack-climbers" role="tablist" aria-label={P.whose}>
           {climbers.map((c, i) => (
             <button
               key={c.id}
@@ -49,24 +51,24 @@ export function PackView() {
           ))}
         </div>
         <div className="pack-summary">
-          <strong>{left === 0 ? `${me.name} is ready to climb ✓` : `${left} item${left > 1 ? 's' : ''} left for ${me.name}`}</strong>
+          <strong>{left === 0 ? P.ready(me.name) : P.left(left, me.name)}</strong>
           <label className="check">
-            <input type="checkbox" checked={hidePacked} onChange={(e) => setHidePacked(e.target.checked)} /> Hide packed
+            <input type="checkbox" checked={hidePacked} onChange={(e) => setHidePacked(e.target.checked)} /> {P.hidePacked}
           </label>
         </div>
       </div>
 
       {unassigned.length > 0 && (
         <section className="pack-group card unassigned">
-          <h3>Nobody's carrying these yet</h3>
+          <h3>{P.unassigned}</h3>
           {unassigned.map((r) => (
             <div className="pack-item" key={r.line.id}>
               <div className="pack-text">
-                <b>{r.type.label}</b>
-                <span>{[r.line.name, qtyText(r.line.qty, r.type)].filter(Boolean).join(' · ')}</span>
+                <b>{typeText(r.type, m).label}</b>
+                <span>{[r.line.name, qtyText(r.line.qty, r.type, m)].filter(Boolean).join(' · ')}</span>
               </div>
               <button className="primary" onClick={() => dispatch({ type: 'line/update', id: r.line.id, patch: { carrier: me.id } })}>
-                I'll carry it
+                {P.illCarry}
               </button>
             </div>
           ))}
@@ -80,7 +82,7 @@ export function PackView() {
           return (
             <section className={`pack-group card pack-${d}`} key={`${s}-${d}`}>
               <h3>
-                {SECTION_META[s].title} <small>{SUBDOMAIN_META[d]}</small>
+                {m.sections[s].title} <small>{m.domains[d]}</small>
               </h3>
               {rows.map((r) => (
                 <PackItem key={r.line.id} row={r} />
@@ -90,7 +92,7 @@ export function PackView() {
         }),
       )}
 
-      {hidePacked && left === 0 && <p className="empty center">Everything's packed. Have a great climb!</p>}
+      {hidePacked && left === 0 && <p className="empty center">{P.allPacked}</p>}
     </div>
   );
 }
@@ -98,6 +100,9 @@ export function PackView() {
 function PackItem({ row }: { row: Row }) {
   const { dispatch } = useStore();
   const { flagged, analysis } = useTripView();
+  const m = useT();
+  const P = m.pack;
+  const text = typeText(row.type, m);
   const { line, type } = row;
   const update = (patch: Partial<ChecklistLine>) => dispatch({ type: 'line/update', id: line.id, patch });
   const ready = isReady(line, type);
@@ -110,11 +115,11 @@ function PackItem({ row }: { row: Row }) {
         <span className="tick" aria-hidden="true" />
         <span className="pack-text">
           <b>
-            {type.label}
-            {shared && <span className="tag">{line.carrier === 'split' ? 'split load' : 'team'}</span>}
-            {optional && <span className="tag">optional</span>}
+            {text.label}
+            {shared && <span className="tag">{line.carrier === 'split' ? P.split : P.team}</span>}
+            {optional && <span className="tag">{m.common.optional}</span>}
           </b>
-          <span>{[line.name, qtyText(line.qty, type), line.notes].filter(Boolean).join(' · ')}</span>
+          <span>{[line.name, qtyText(line.qty, type, m), line.notes].filter(Boolean).join(' · ')}</span>
         </span>
       </button>
       {type.verify && (
@@ -124,7 +129,7 @@ function PackItem({ row }: { row: Row }) {
           onClick={() => update({ verified: !line.verified })}
         >
           {line.verified ? '✓ ' : type.critical ? '‼ ' : ''}
-          {type.verify}
+          {text.verify}
         </button>
       )}
     </div>

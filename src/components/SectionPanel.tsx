@@ -1,4 +1,5 @@
-import { SECTION_META, type SectionId, type SubDomain } from '../domain/types';
+import type { SectionId, SubDomain } from '../domain/types';
+import { useT } from '../i18n';
 import { counts, isReady } from '../engine/rules';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
@@ -12,7 +13,8 @@ export function SectionPanel({ section }: { section: SectionId }) {
   const { dispatch } = useStore();
   const { trip, analysis } = useTripView();
   const { filter } = useUI();
-  const meta = SECTION_META[section];
+  const m = useT();
+  const meta = m.sections[section];
   const enabled = trip.sections[section];
 
   const rows = analysis.rows.filter((r) => r.type.section === section && counts(r, analysis.totals));
@@ -29,7 +31,7 @@ export function SectionPanel({ section }: { section: SectionId }) {
           <small>{meta.scope}</small>
         </span>
         {enabled && (
-          <span className="section-progress" title={`${done} of ${rows.length} ready`}>
+          <span className="section-progress" title={m.section.ready(done, rows.length)}>
             <span className="ring" style={{ ['--p' as string]: pct }} aria-hidden="true" />
             {done}/{rows.length}
           </span>
@@ -37,7 +39,7 @@ export function SectionPanel({ section }: { section: SectionId }) {
         <label className="switch" onClick={(e) => e.stopPropagation()}>
           <input type="checkbox" checked={enabled} onChange={(e) => dispatch({ type: 'trip/section', section, enabled: e.target.checked })} />
           <span className="switch-track" aria-hidden="true" />
-          <span className="switch-label">{enabled ? 'In plan' : 'Skipped'}</span>
+          <span className="switch-label">{enabled ? m.section.inPlan : m.section.skipped}</span>
         </label>
       </summary>
 
@@ -48,7 +50,7 @@ export function SectionPanel({ section }: { section: SectionId }) {
           ))}
         </div>
       ) : (
-        <p className="section-off">Not part of this trip. It's left out of readiness and alerts.</p>
+        <p className="section-off">{m.section.off}</p>
       )}
     </details>
   );

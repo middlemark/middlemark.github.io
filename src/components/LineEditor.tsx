@@ -1,4 +1,5 @@
 import { UNIT_META, type ChecklistLine, type EquipmentType } from '../domain/types';
+import { attrLabel, typeText, useT } from '../i18n';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { lockerListId } from './lockerListId';
@@ -8,6 +9,9 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
   const { dispatch } = useStore();
   const { library } = useTripView();
   const update = (patch: Partial<ChecklistLine>) => dispatch({ type: 'line/update', id: line.id, patch });
+  const m = useT();
+  const E = m.editor;
+  const text = typeText(type, m);
   const unit = UNIT_META[type.unit];
   const trimmed = line.name.trim();
   const inLocker = library.items.some((i) => i.typeId === type.id && trimmed && i.name.trim().toLowerCase() === trimmed.toLowerCase());
@@ -23,11 +27,11 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
     <div className="editor">
       <div className="editor-row">
         <label className="field grow">
-          <span>Name / model</span>
-          <input list={lockerListId(type.id)} placeholder={type.hint ?? 'Brand / model'} value={line.name} onChange={(e) => onName(e.target.value)} />
+          <span>{E.name}</span>
+          <input list={lockerListId(type.id)} placeholder={text.hint ?? E.namePlaceholder} value={line.name} onChange={(e) => onName(e.target.value)} />
         </label>
         <label className="field qty-field">
-          <span>{type.unit === 'count' ? 'Qty' : unit.short}</span>
+          <span>{type.unit === 'count' ? E.qty : m.units[type.unit].short}</span>
           <input
             type="number"
             min={0}
@@ -40,32 +44,36 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
 
       {(type.attrs ?? []).length > 0 && (
         <div className="editor-row">
-          {(type.attrs ?? []).map((a) => (
+          {(type.attrs ?? []).map((a) => {
+            const al = attrLabel(a.key, a.label, m);
+            const u = al.unit ?? a.unit;
+            return (
             <label className="field" key={a.key}>
               <span>
-                {a.label}
-                {a.unit ? ` (${a.unit})` : ''}
+                {al.label}
+                {u ? ` (${u})` : ''}
               </span>
               <input inputMode="decimal" value={line.attrs[a.key] ?? ''} onChange={(e) => update({ attrs: { ...line.attrs, [a.key]: e.target.value } })} />
             </label>
-          ))}
+            );
+          })}
         </div>
       )}
 
       <label className="field">
-        <span>Notes / specs</span>
-        <input value={line.notes} placeholder="Size, condition, where it's stashed…" onChange={(e) => update({ notes: e.target.value })} />
+        <span>{E.notes}</span>
+        <input value={line.notes} placeholder={E.notesPlaceholder} onChange={(e) => update({ notes: e.target.value })} />
       </label>
 
       <div className="editor-checks">
         <label className="check big">
           <input type="checkbox" checked={line.packed} disabled={line.qty <= 0} onChange={(e) => update({ packed: e.target.checked })} />
-          Packed
+          {E.packed}
         </label>
         {type.verify && (
           <label className={`check big ${type.critical && !line.verified ? 'critical' : ''}`}>
             <input type="checkbox" checked={line.verified} onChange={(e) => update({ verified: e.target.checked })} />
-            {type.verify}
+            {text.verify}
           </label>
         )}
       </div>
@@ -74,17 +82,17 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
         <button
           disabled={!trimmed}
           className={inLocker ? 'saved' : ''}
-          title={trimmed ? 'Save name, notes and specs to your gear locker' : 'Enter a name first'}
+          title={trimmed ? E.saveTitle : E.nameFirst}
           onClick={() =>
             dispatch({ type: 'locker/save', item: { typeId: type.id, name: trimmed, notes: line.notes, attrs: line.attrs, owner: ownerName } })
           }
         >
-          {inLocker ? '★ In gear locker' : '☆ Save to gear locker'}
+          {inLocker ? E.inLocker : E.saveToLocker}
         </button>
         {line.qty > 0 ? (
-          <button onClick={() => update({ qty: 0, packed: false })}>Not bringing</button>
+          <button onClick={() => update({ qty: 0, packed: false })}>{E.notBringing}</button>
         ) : (
-          <button onClick={() => update({ qty: type.defaultQty })}>Bring it</button>
+          <button onClick={() => update({ qty: type.defaultQty })}>{E.bringIt}</button>
         )}
       </div>
     </div>

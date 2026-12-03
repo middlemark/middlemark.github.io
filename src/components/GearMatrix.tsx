@@ -1,12 +1,13 @@
 import { useState, type CSSProperties } from 'react';
-import { SUBDOMAIN_META, type Climber, type SectionId, type SubDomain } from '../domain/types';
+import type { Climber, SectionId, SubDomain } from '../domain/types';
 import { counts, isReady } from '../engine/rules';
+import { qtyText, typeText, useT } from '../i18n';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { useUI } from '../state/uiContext';
 import { AddItemBuilder } from './AddItemBuilder';
 import { CarrierPicker } from './CarrierPicker';
-import { groupRows, qtyText, type Group } from './matrixUtils';
+import { groupRows, type Group } from './matrixUtils';
 import { initials } from './initials';
 
 function uniform<T>(values: T[]): T | undefined {
@@ -15,6 +16,7 @@ function uniform<T>(values: T[]): T | undefined {
 
 export function GearMatrix({ section, domain }: { section: SectionId; domain: SubDomain }) {
   const { analysis } = useTripView();
+  const m = useT();
   const [adding, setAdding] = useState(false);
   const { climbers } = analysis;
   const groups = groupRows(analysis.rows.filter((r) => r.type.section === section && r.type.subDomain === domain));
@@ -25,7 +27,7 @@ export function GearMatrix({ section, domain }: { section: SectionId; domain: Su
   return (
     <div className={`matrix matrix-${domain}`} style={style}>
       <div className="matrix-head">
-        <h3>{SUBDOMAIN_META[domain]}</h3>
+        <h3>{m.domains[domain]}</h3>
         {personal.length > 0 &&
           climbers.map((c, i) => (
             <span className="col-head" key={c.id} title={c.name}>
@@ -41,21 +43,21 @@ export function GearMatrix({ section, domain }: { section: SectionId; domain: Su
 
       {team.length > 0 && (
         <>
-          <div className="matrix-sub">Team gear · who carries it</div>
+          <div className="matrix-sub">{m.matrix.teamGear}</div>
           {team.map((g) => (
             <TeamRow key={g.id} group={g} />
           ))}
         </>
       )}
 
-      {!groups.length && <p className="empty">No items yet.</p>}
+      {!groups.length && <p className="empty">{m.common.noItems}</p>}
 
       <div className="matrix-foot">
         {adding ? (
           <AddItemBuilder section={section} domain={domain} onClose={() => setAdding(false)} />
         ) : (
           <button className="add-btn" onClick={() => setAdding(true)}>
-            + Add item or type
+            {m.matrix.addItem}
           </button>
         )}
       </div>
@@ -66,20 +68,22 @@ export function GearMatrix({ section, domain }: { section: SectionId; domain: Su
 function RowLabel({ group, name, qty }: { group: Group; name?: string; qty?: string }) {
   const { openDrawer, drawerGroup } = useUI();
   const { flagged } = useTripView();
+  const m = useT();
   const t = group.type;
+  const text = typeText(t, m);
   const isFlagged = group.rows.some((r) => flagged.has(r.line.id));
   return (
     <button className={`row-label ${drawerGroup === group.id ? 'active' : ''} ${isFlagged ? 'flagged' : ''}`} onClick={() => openDrawer(group.id)}>
       <span className="row-title">
-        {t.label}
+        {text.label}
         {qty && <span className="row-qty">{qty}</span>}
       </span>
       <span className="row-meta">
         {name && <span className="row-name">{name}</span>}
-        {t.critical && <span className="tag tag-critical">‼ {t.verify}</span>}
-        {!t.critical && t.verify && <span className="tag">✓ {t.verify}</span>}
-        {t.conditional && <span className="tag">optional</span>}
-        {!t.builtin && <span className="tag tag-custom">custom</span>}
+        {t.critical && <span className="tag tag-critical">‼ {text.verify}</span>}
+        {!t.critical && text.verify && <span className="tag">✓ {text.verify}</span>}
+        {t.conditional && <span className="tag">{m.common.optional}</span>}
+        {!t.builtin && <span className="tag tag-custom">{m.common.custom}</span>}
       </span>
     </button>
   );
@@ -88,6 +92,8 @@ function RowLabel({ group, name, qty }: { group: Group; name?: string; qty?: str
 function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] }) {
   const { dispatch } = useStore();
   const { flagged, analysis } = useTripView();
+  const m = useT();
+  const label = typeText(group.type, m);
   const byClimber = new Map(group.rows.map((r) => [r.line.climberId, r]));
   const name = uniform(group.rows.map((r) => r.line.name.trim()));
   const qty = uniform(group.rows.map((r) => r.line.qty));
@@ -97,15 +103,16 @@ function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] })
 
   return (
     <div className={`matrix-row ${allSkipped ? 'skipped' : ''}`}>
-      <RowLabel group={group} name={name || undefined} qty={qty !== undefined && qty > 0 ? qtyText(qty, group.type) : undefined} />
+      <RowLabel group={group} name={name || undefined} qty={qty !== undefined && qty > 0 ? qtyText(qty, group.type, m) : undefined} />
       {climbers.map((c) => {
         const r = byClimber.get(c.id);
-        if (!r) return <span className="cell none" key={c.id} aria-label={`${c.name}: not listed`}>·</span>;
+        if (!r) return <span className="cell none" key={c.id} aria-label={`${c.name}: ${m.matrix.notListed}`}>·</span>;
         const { line, type } = r;
         const skipped = line.qty <= 0;
         const state = skipped ? 'skip' : isReady(line, type) ? 'ready' : line.packed ? 'pending' : 'todo';
-        const detail = [name === undefined && line.name.trim(), qty === undefined && !skipped && qtyText(line.qty, type)].filter(Boolean).join(' ');
-        const status = { skip: 'not bringing', ready: 'ready', pending: `packed, needs check: ${type.verify}`, todo: 'not packed' }[state];
+        const detail = [name === undefined && line.name.trim(), qty === undefined && !skipped && qtyText(line.qty, type, m)].filter(Boolean).join(' ');
+        const S = m.matrix.states;
+        const status = { skip: S.skip, ready: S.ready, pending: S.pending(label.verify ?? ''), todo: S.todo }[state];
         return (
           <button
             key={c.id}
@@ -113,7 +120,7 @@ function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] })
             className={`cell ${state} ${flagged.has(line.id) ? 'flagged' : ''}`}
             disabled={skipped}
             aria-pressed={line.packed}
-            aria-label={`${c.name}: ${type.label} — ${status}`}
+            aria-label={`${c.name}: ${label.label} — ${status}`}
             title={`${c.name}: ${status}${line.name ? ` · ${line.name}` : ''}`}
             onClick={() => dispatch({ type: 'line/update', id: line.id, patch: { packed: !line.packed } })}
           >
@@ -132,6 +139,7 @@ function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] })
 function TeamRow({ group }: { group: Group }) {
   const { dispatch } = useStore();
   const { flagged, analysis } = useTripView();
+  const m = useT();
   const { line, type } = group.rows[0];
   const skipped = line.qty <= 0;
   const state = skipped ? 'skip' : isReady(line, type) ? 'ready' : line.packed ? 'pending' : 'todo';
@@ -139,14 +147,14 @@ function TeamRow({ group }: { group: Group }) {
 
   return (
     <div className={`matrix-row team ${skipped ? 'skipped' : ''}`}>
-      <RowLabel group={group} name={line.name.trim() || undefined} qty={skipped ? undefined : qtyText(line.qty, type)} />
+      <RowLabel group={group} name={line.name.trim() || undefined} qty={skipped ? undefined : qtyText(line.qty, type, m)} />
       <CarrierPicker line={line} warn={needsCarrier} disabled={skipped} />
       <button
         id={`line-${line.id}`}
         className={`cell ${state} ${flagged.has(line.id) ? 'flagged' : ''}`}
         disabled={skipped}
         aria-pressed={line.packed}
-        aria-label={`${type.label} packed`}
+        aria-label={m.matrix.packed(typeText(type, m).label)}
         onClick={() => dispatch({ type: 'line/update', id: line.id, patch: { packed: !line.packed } })}
       >
         <span className="tick" aria-hidden="true" />

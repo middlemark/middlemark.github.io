@@ -14,11 +14,14 @@ import { LineDrawer } from './components/LineDrawer';
 import { PackView } from './components/PackView';
 import { GearLocker, LockerDatalists } from './components/GearLocker';
 import { PrintSheet } from './components/PrintSheet';
+import { I18nContext, loadLocale, MESSAGES, saveLocale, type Locale } from './i18n';
 
 const SECTIONS: SectionId[] = ['sport', 'multipitch', 'shared'];
 
 export default function App() {
-  const [state, dispatch] = useReducer(reducer, undefined, () => init(loadState()));
+  const [locale, setLocaleState] = useState<Locale>(loadLocale);
+  const m = MESSAGES[locale];
+  const [state, dispatch] = useReducer(reducer, undefined, () => init(loadState(), locale));
   const [mode, setMode] = useState<Mode>('plan');
   const [filter, setFilter] = useState<ViewFilter>('all');
   const [drawerGroup, openDrawer] = useState<string | null>(null);
@@ -27,6 +30,18 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState('');
 
   useEffect(() => saveState(state), [state]);
+
+  // Direction and language of the whole document follow the locale.
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = m.dir;
+  }, [locale, m.dir]);
+
+  const setLocale = (next: Locale) => {
+    saveLocale(next);
+    setLocaleState(next);
+    dispatch({ type: 'locale/apply', locale: next });
+  };
 
   useEffect(() => {
     if (!toastMsg) return;
@@ -58,6 +73,7 @@ export default function App() {
   };
 
   return (
+    <I18nContext.Provider value={{ locale, m, setLocale }}>
     <StoreContext.Provider value={{ state, dispatch }}>
       <TripViewContext.Provider value={view}>
         <UIContext.Provider value={ui}>
@@ -79,7 +95,7 @@ export default function App() {
               )}
             </main>
             <footer className="app-footer">
-              Saved on this device · works offline · {state.library.items.length} items in your gear locker
+              {m.app.footer(state.library.items.length)}
             </footer>
             {mode === 'plan' && ui.drawerGroup && <LineDrawer groupId={ui.drawerGroup} />}
           </div>
@@ -94,5 +110,6 @@ export default function App() {
         </UIContext.Provider>
       </TripViewContext.Provider>
     </StoreContext.Provider>
+    </I18nContext.Provider>
   );
 }

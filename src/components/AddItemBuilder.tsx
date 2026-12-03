@@ -1,7 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  SECTION_META,
-  SUBDOMAIN_META,
   UNIT_META,
   type Allocation,
   type EquipmentType,
@@ -10,6 +8,7 @@ import {
   type Unit,
 } from '../domain/types';
 import { uid } from '../engine/allocation';
+import { typeText, useT } from '../i18n';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { lockerListId } from './lockerListId';
@@ -19,11 +18,13 @@ type Mode = 'variant' | 'type';
 export function AddItemBuilder({ section, domain, onClose }: { section: SectionId; domain: SubDomain; onClose: () => void }) {
   const { dispatch } = useStore();
   const { types } = useTripView();
+  const m = useT();
+  const B = m.builder;
   const [mode, setMode] = useState<Mode>('variant');
 
   const panelTypes = useMemo(
-    () => [...types.values()].filter((t) => t.section === section && t.subDomain === domain).sort((a, b) => a.label.localeCompare(b.label)),
-    [types, section, domain],
+    () => [...types.values()].filter((t) => t.section === section && t.subDomain === domain).sort((a, b) => typeText(a, m).label.localeCompare(typeText(b, m).label, m.numberLocale)),
+    [types, section, domain, m],
   );
 
   // Mode A — named variant of an existing type
@@ -87,37 +88,37 @@ export function AddItemBuilder({ section, domain, onClose }: { section: SectionI
     >
       <div className="builder-modes" role="tablist">
         <button type="button" role="tab" aria-selected={mode === 'variant'} className={mode === 'variant' ? 'on' : ''} onClick={() => setMode('variant')}>
-          Named item of existing type
+          {B.variantMode}
         </button>
         <button type="button" role="tab" aria-selected={mode === 'type'} className={mode === 'type' ? 'on' : ''} onClick={() => setMode('type')}>
-          New equipment type
+          {B.typeMode}
         </button>
       </div>
 
       {mode === 'variant' ? (
         <div className="builder-grid">
           <label className="field">
-            <span>Equipment type</span>
+            <span>{B.type}</span>
             <select value={typeId} onChange={(e) => setTypeId(e.target.value)} required>
               {panelTypes.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.label}
+                  {typeText(t, m).label}
                 </option>
               ))}
             </select>
           </label>
           <label className="field">
-            <span>Name / model</span>
+            <span>{B.name}</span>
             <input
               autoFocus
               value={name}
               list={chosen ? lockerListId(chosen.id) : undefined}
-              placeholder="e.g. 24cm alpine draws"
+              placeholder={B.variantPlaceholder}
               onChange={(e) => setName(e.target.value)}
             />
           </label>
           <label className="field narrow">
-            <span>{chosen ? UNIT_META[chosen.unit].label : 'Qty'}</span>
+            <span>{chosen ? m.units[chosen.unit].label : B.qty}</span>
             <input
               type="number"
               min={0}
@@ -129,21 +130,21 @@ export function AddItemBuilder({ section, domain, onClose }: { section: SectionI
           </label>
           {chosen && (
             <p className="builder-note">
-              {chosen.allocation === 'perPerson' ? 'Per person: a row is added for every climber.' : 'Shared team gear: one row with a carrier.'}
+              {chosen.allocation === 'perPerson' ? B.perPersonNote : B.sharedNote}
             </p>
           )}
           <label className="check">
-            <input type="checkbox" checked={saveItem} onChange={(e) => setSaveItem(e.target.checked)} /> Save to My Gear Locker
+            <input type="checkbox" checked={saveItem} onChange={(e) => setSaveItem(e.target.checked)} /> {B.saveItem}
           </label>
         </div>
       ) : (
         <div className="builder-grid">
           <label className="field">
-            <span>Type name</span>
-            <input autoFocus required value={label} placeholder="e.g. Stick Clip, Knee Pad, Electrolyte Tabs" onChange={(e) => setLabel(e.target.value)} />
+            <span>{B.typeName}</span>
+            <input autoFocus required value={label} placeholder={B.typeNamePlaceholder} onChange={(e) => setLabel(e.target.value)} />
           </label>
           <label className="field">
-            <span>Section</span>
+            <span>{B.section}</span>
             <select
               value={tSection}
               onChange={(e) => {
@@ -152,46 +153,46 @@ export function AddItemBuilder({ section, domain, onClose }: { section: SectionI
                 setAllocation(s === 'shared' ? 'shared' : 'perPerson');
               }}
             >
-              {(Object.keys(SECTION_META) as SectionId[]).map((s) => (
+              {(Object.keys(m.sections) as SectionId[]).map((s) => (
                 <option key={s} value={s}>
-                  {SECTION_META[s].title}
+                  {m.sections[s].title}
                 </option>
               ))}
             </select>
           </label>
           <label className="field">
-            <span>Sub-domain</span>
+            <span>{B.subDomain}</span>
             <select value={tDomain} onChange={(e) => setTDomain(e.target.value as SubDomain)}>
-              {(Object.keys(SUBDOMAIN_META) as SubDomain[]).map((d) => (
+              {(Object.keys(m.domains) as SubDomain[]).map((d) => (
                 <option key={d} value={d}>
-                  {SUBDOMAIN_META[d]}
+                  {m.domains[d]}
                 </option>
               ))}
             </select>
           </label>
           <label className="field">
-            <span>Allocation</span>
+            <span>{B.allocation}</span>
             <select value={allocation} onChange={(e) => setAllocation(e.target.value as Allocation)}>
-              <option value="perPerson">Per person (one per climber)</option>
-              <option value="shared">Shared team gear (with carrier)</option>
+              <option value="perPerson">{B.perPerson}</option>
+              <option value="shared">{B.shared}</option>
             </select>
           </label>
           <label className="field">
-            <span>Tracking unit</span>
+            <span>{B.unit}</span>
             <select value={unit} onChange={(e) => setUnit(e.target.value as Unit)}>
               {(Object.keys(UNIT_META) as Unit[]).map((u) => (
                 <option key={u} value={u}>
-                  {UNIT_META[u].label}
+                  {m.units[u].label}
                 </option>
               ))}
             </select>
           </label>
           <label className="field">
-            <span>First item name (optional)</span>
-            <input value={name} placeholder="e.g. Beta Stick Evo" onChange={(e) => setName(e.target.value)} />
+            <span>{B.firstItem}</span>
+            <input value={name} placeholder={B.firstItemPlaceholder} onChange={(e) => setName(e.target.value)} />
           </label>
           <label className="field narrow">
-            <span>Qty</span>
+            <span>{B.qty}</span>
             <input
               type="number"
               min={0}
@@ -202,21 +203,21 @@ export function AddItemBuilder({ section, domain, onClose }: { section: SectionI
             />
           </label>
           <label className="field">
-            <span>Verification check (optional)</span>
-            <input value={verify} placeholder="e.g. Gate checked" onChange={(e) => setVerify(e.target.value)} />
+            <span>{B.verify}</span>
+            <input value={verify} placeholder={B.verifyPlaceholder} onChange={(e) => setVerify(e.target.value)} />
           </label>
           {verify.trim() && (
             <label className="check">
-              <input type="checkbox" checked={critical} onChange={(e) => setCritical(e.target.checked)} /> Safety-critical (pre-climb gate)
+              <input type="checkbox" checked={critical} onChange={(e) => setCritical(e.target.checked)} /> {B.critical}
             </label>
           )}
-          {unit === 'liters' && <p className="builder-note">Liters entries count toward the hydration check.</p>}
+          {unit === 'liters' && <p className="builder-note">{B.litersNote}</p>}
           <label className="check">
-            <input type="checkbox" checked={saveType} onChange={(e) => setSaveType(e.target.checked)} /> Save to My Custom Types
+            <input type="checkbox" checked={saveType} onChange={(e) => setSaveType(e.target.checked)} /> {B.saveType}
           </label>
           {saveType && (
             <label className="check">
-              <input type="checkbox" checked={includeByDefault} onChange={(e) => setIncludeByDefault(e.target.checked)} /> Include in every new trip
+              <input type="checkbox" checked={includeByDefault} onChange={(e) => setIncludeByDefault(e.target.checked)} /> {B.includeByDefault}
             </label>
           )}
         </div>
@@ -224,10 +225,10 @@ export function AddItemBuilder({ section, domain, onClose }: { section: SectionI
 
       <div className="builder-actions">
         <button type="button" onClick={onClose}>
-          Cancel
+          {m.common.cancel}
         </button>
         <button type="submit" className="primary">
-          {mode === 'variant' ? 'Add item' : 'Create type'}
+          {mode === 'variant' ? B.addItem : B.createType}
         </button>
       </div>
     </form>

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { SECTION_META, SUBDOMAIN_META } from '../domain/types';
 import { uid } from '../engine/allocation';
+import { typeText, useT } from '../i18n';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { useUI } from '../state/uiContext';
@@ -28,23 +28,26 @@ export function LineDrawer({ groupId }: { groupId: string }) {
     ref.current?.focus();
   }, [groupId]);
 
+  const m = useT();
+  const D = m.drawer;
   if (!type) return null;
+  const text = typeText(type, m);
   const team = !lines[0].climberId;
   const perClimber = analysis.climbers.map((c) => ({ c, line: lines.find((l) => l.climberId === c.id) }));
 
   return (
     <>
       <div className="drawer-scrim" onClick={() => openDrawer(null)} aria-hidden="true" />
-      <aside className="drawer" ref={ref} tabIndex={-1} aria-label={`${type.label} details`}>
+      <aside className="drawer" ref={ref} tabIndex={-1} aria-label={D.details(text.label)}>
         <header>
           <div>
             <span className="drawer-kicker">
-              {SECTION_META[type.section].title} · {SUBDOMAIN_META[type.subDomain]} · {team ? 'Team gear' : 'Per person'}
+              {m.sections[type.section].title} · {m.domains[type.subDomain]} · {team ? D.teamGear : D.perPerson}
             </span>
-            <h2>{type.label}</h2>
-            {type.hint && <p className="drawer-hint">{type.hint}</p>}
+            <h2>{text.label}</h2>
+            {text.hint && <p className="drawer-hint">{text.hint}</p>}
           </div>
-          <button className="icon" aria-label="Close" onClick={() => openDrawer(null)}>
+          <button className="icon" aria-label={m.common.close} onClick={() => openDrawer(null)}>
             ×
           </button>
         </header>
@@ -53,7 +56,7 @@ export function LineDrawer({ groupId }: { groupId: string }) {
           {team ? (
             <section className="drawer-block">
               <div className="field">
-                <span>Carried by</span>
+                <span>{D.carriedBy}</span>
                 <CarrierPicker line={lines[0]} />
               </div>
               <LineEditor line={lines[0]} type={type} ownerName="" />
@@ -68,7 +71,7 @@ export function LineDrawer({ groupId }: { groupId: string }) {
                 {line ? (
                   <LineEditor line={line} type={type} ownerName={c.name} />
                 ) : (
-                  <p className="empty">Not on {c.name}'s list.</p>
+                  <p className="empty">{D.notOnList(c.name)}</p>
                 )}
               </section>
             ))
@@ -79,28 +82,28 @@ export function LineDrawer({ groupId }: { groupId: string }) {
           <button
             className="danger-text"
             onClick={() => {
-              if (confirm(`Remove "${type.label}${lines[0].name ? ` – ${lines[0].name}` : ''}" from this trip${team ? '' : ' for everyone'}?`)) {
+              if (confirm(D.removeConfirm(`${text.label}${lines[0].name ? ` – ${lines[0].name}` : ''}`, !team))) {
                 dispatch({ type: 'group/remove', groupId });
                 openDrawer(null);
               }
             }}
           >
-            Remove from trip
+            {D.remove}
           </button>
           <span className="footer-right">
             <button
-              title="Add another one of these as a separate row, to give it its own details"
+              title={D.duplicateTitle}
               onClick={() => {
                 const newGroupId = uid('g_');
                 dispatch({ type: 'group/duplicate', groupId, newGroupId });
                 openDrawer(newGroupId);
-                toast(`Added another ${type.label}. Fill in its details.`);
+                toast(D.duplicated(text.label));
               }}
             >
-              ⧉ Duplicate
+              {D.duplicate}
             </button>
             <button className="primary" onClick={() => openDrawer(null)}>
-              Done
+              {m.common.done}
             </button>
           </span>
         </footer>

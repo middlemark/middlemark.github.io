@@ -121,19 +121,9 @@ export interface Library {
   customTypes: EquipmentType[];
 }
 
-export const SECTION_META: Record<SectionId, { title: string; scope: string }> = {
-  sport: { title: 'Sport Climbing', scope: 'Per person + team' },
-  multipitch: { title: 'Multipitch & Self-Rappel', scope: 'Per person' },
-  shared: { title: 'Shared Equipment', scope: 'Per team' },
-};
-
-export const SUBDOMAIN_META: Record<SubDomain, string> = {
-  climbing: 'Climbing Equipment',
-  outdoor: 'General Outdoor Equipment',
-};
-
-export const UNIT_META: Record<Unit, { label: string; short: string; step: number }> = {
-  count: { label: 'Quantity (count)', short: '×', step: 1 },
-  liters: { label: 'Volume (liters)', short: 'L', step: 0.25 },
-  kcal: { label: 'Nutrition (kcal)', short: 'kcal', step: 50 },
+/** Input step per tracking unit. Display text lives in src/i18n. */
+export const UNIT_META: Record<Unit, { step: number }> = {
+  count: { step: 1 },
+  liters: { step: 0.25 },
+  kcal: { step: 50 },
 };

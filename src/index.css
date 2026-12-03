@@ -121,8 +121,8 @@ button.icon:hover { color: var(--ink); }
 }
 .menu.align-left { inset-inline-start: 0; }
 .menu.align-right { inset-inline-end: 0; }
-.app-header .menu button { background: none; border: none; color: var(--ink); text-align: start; display: grid; padding: 7px 10px; border-radius: 7px; }
-.app-header .menu button:hover { background: var(--paper); }
+.menu button[role="menuitem"] { background: none; border: none; color: var(--ink); text-align: start; display: grid; padding: 7px 10px; border-radius: 7px; }
+.menu button[role="menuitem"]:hover { background: var(--paper); }
 .menu small { color: var(--ink-3); font-weight: 400; font-size: 12px; }
 .menu-label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); padding: 8px 10px 2px; }
 .split { display: inline-flex; }

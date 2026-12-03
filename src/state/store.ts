@@ -55,7 +55,10 @@ export type Action =
   | { type: 'trip/useCrag'; crag: CragRecord }
   /** Save (or update, matched by name) a crag for reuse. */
   | { type: 'crag/save'; crag: Omit<CragRecord, 'id'> }
-  | { type: 'crag/update'; id: string; patch: Partial<Omit<CragRecord, 'id'>> }
+  /** Insert or replace a crag by id (the crag editor). */
+  | { type: 'crag/put'; crag: CragRecord }
+  /** Replace the saved list, e.g. after merging an imported crag file. */
+  | { type: 'crag/setAll'; crags: CragRecord[] }
   | { type: 'crag/remove'; id: string }
   | { type: 'alert/fix'; fix: AlertFix }
   | { type: 'trip/resetChecks' };
@@ -246,11 +249,13 @@ export function reducer(state: State, action: Action): State {
         : [...state.library.crags, { ...crag, id: uid('cr_') }];
       return { ...state, library: { ...state.library, crags } };
     }
-    case 'crag/update':
-      return {
-        ...state,
-        library: { ...state.library, crags: state.library.crags.map((c) => (c.id === action.id ? { ...c, ...action.patch } : c)) },
-      };
+    case 'crag/put': {
+      const exists = state.library.crags.some((c) => c.id === action.crag.id);
+      const crags = exists ? state.library.crags.map((c) => (c.id === action.crag.id ? action.crag : c)) : [...state.library.crags, action.crag];
+      return { ...state, library: { ...state.library, crags } };
+    }
+    case 'crag/setAll':
+      return { ...state, library: { ...state.library, crags: action.crags } };
     case 'crag/remove':
       return { ...state, library: { ...state.library, crags: state.library.crags.filter((c) => c.id !== action.id) } };
     case 'alert/fix': {

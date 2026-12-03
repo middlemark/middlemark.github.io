@@ -118,7 +118,7 @@ export function LocationPanel() {
     if (!name) return toast(L10n.needsName);
     dispatch({
       type: 'crag/save',
-      crag: { name, parking: loc.parking, base: loc.base, maxRappelM: trip.maxRappelM, notes: savedCrag?.notes ?? '', source: loc.source },
+      crag: { name, parking: loc.parking, base: loc.base, maxRappelM: trip.maxRappelM, notes: savedCrag?.notes ?? '', source: loc.source, updatedAt: Date.now() },
     });
     toast(L10n.savedToast(name));
   };

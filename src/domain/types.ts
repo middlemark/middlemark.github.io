@@ -108,15 +108,32 @@ export interface TripLocation {
   source?: string;
 }
 
-/** A resolved crag saved for reuse, so later trips fill in offline. */
+/**
+ * A crag with its two key points. Saved crags live on this device; the same shape is
+ * shared as a crag file with friends or submitted to the community list.
+ */
 export interface CragRecord {
+  /** Stable id: an imported or submitted crag with the same id updates this one. */
   id: string;
   name: string;
+  /** The name in the other language (e.g. English for a Hebrew name). */
+  altName?: string;
+  /** ISO 3166-1 alpha-2 code, e.g. 'IL'. Decides which community file it belongs to. */
+  country?: string;
   parking?: GeoPoint;
   base?: GeoPoint;
   maxRappelM?: number;
+  approachMin?: number;
+  /** Access rules: reserves, seasonal closures, firing zones, permits. */
+  access?: string;
   notes: string;
+  /** Last date someone checked the points on site (YYYY-MM-DD). */
+  verified?: string;
   source?: string;
+  /** Kept on this device and friends' devices only; left out of community submissions. */
+  private?: boolean;
+  /** Last edit (ms since epoch); the newer copy wins when files are merged. */
+  updatedAt?: number;
 }
 
 export interface TripPlan {

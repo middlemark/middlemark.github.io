@@ -34,7 +34,7 @@ const filterRef = (sheet: Sheet) => {
   return `A${start}:${colName(sheet.widths.length - 1)}${end}`;
 };
 
-function sheetXml(sheet: Sheet): string {
+function sheetXml(sheet: Sheet, rtl: boolean): string {
   const pane = sheet.freezeRows
     ? `<pane ySplit="${sheet.freezeRows}" topLeftCell="A${sheet.freezeRows + 1}" activePane="bottomLeft" state="frozen"/>`
     : '';
@@ -47,7 +47,7 @@ function sheetXml(sheet: Sheet): string {
     })
     .join('');
   const filter = sheet.filterFromRow !== undefined ? `<autoFilter ref="${filterRef(sheet)}"/>` : '';
-  return `${XML}<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews><cols>${cols}</cols><sheetData>${rows}</sheetData>${filter}</worksheet>`;
+  return `${XML}<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><sheetViews><sheetView workbookViewId="0"${rtl ? ' rightToLeft="1"' : ''}>${pane}</sheetView></sheetViews><cols>${cols}</cols><sheetData>${rows}</sheetData>${filter}</worksheet>`;
 }
 
 export function writeXlsx(wb: Workbook): Uint8Array {
@@ -91,6 +91,6 @@ export function writeXlsx(wb: Workbook): Uint8Array {
     ),
     'xl/styles.xml': strToU8(STYLES),
   };
-  sheets.forEach((s, i) => (files[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(sheetXml(s))));
+  sheets.forEach((s, i) => (files[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(sheetXml(s, !!wb.rtl))));
   return zipSync(files, { level: 6 });
 }

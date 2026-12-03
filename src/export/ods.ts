@@ -19,6 +19,7 @@ const AUTO_STYLES = `<office:automatic-styles>
 <style:style style:name="ceHeader" style:family="table-cell"><style:table-cell-properties fo:background-color="#e9e4d8" fo:border-bottom="0.5pt solid #1f2a26"/><style:text-properties fo:font-weight="bold"/></style:style>
 <style:style style:name="ceTitle" style:family="table-cell"><style:text-properties fo:font-weight="bold" fo:font-size="15pt"/></style:style>
 <style:style style:name="ceSection" style:family="table-cell"><style:text-properties fo:font-weight="bold"/></style:style>
+<style:style style:name="ta1" style:family="table"><style:table-properties table:display="true" style:writing-mode="WRITING_MODE"/></style:style>
 COLS
 </office:automatic-styles>`;
 
@@ -44,7 +45,7 @@ function tableXml(sheet: Sheet, sheetIndex: number): string {
   const rowXml = (r: (typeof sheet.rows)[number]) =>
     `<table:table-row>${r.cells.length ? r.cells.map((c) => cellXml(c, r.style)).join('') : '<table:table-cell/>'}</table:table-row>`;
   const headerXml = header.length ? `<table:table-header-rows>${header.map(rowXml).join('')}</table:table-header-rows>` : '';
-  return `<table:table table:name="${tableName(sheet)}">${cols}${headerXml}${body.map(rowXml).join('')}</table:table>`;
+  return `<table:table table:name="${tableName(sheet)}" table:style-name="ta1">${cols}${headerXml}${body.map(rowXml).join('')}</table:table>`;
 }
 
 function filterRange(sheet: Sheet): string {
@@ -88,7 +89,7 @@ export function writeOds(wb: Workbook): Uint8Array {
 
   const content =
     `${XML}<office:document-content ${NS} office:version="1.3">` +
-    AUTO_STYLES.replace('COLS', colStyles) +
+    AUTO_STYLES.replace('COLS', colStyles).replace('WRITING_MODE', wb.rtl ? 'rl-tb' : 'lr-tb') +
     `<office:body><office:spreadsheet>` +
     wb.sheets.map(tableXml).join('') +
     (ranges ? `<table:database-ranges>${ranges}</table:database-ranges>` : '') +

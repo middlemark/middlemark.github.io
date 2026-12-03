@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import { useTripView } from '../state/tripContext';
 import { Meter } from './StatusStrip';
 import { initials } from './initials';
+import { LocationPanel } from './LocationPanel';
 
 /** Trip configuration: metadata, party size and climber profiles. */
 export function TripDetails() {
@@ -53,6 +54,8 @@ export function TripDetails() {
           </select>
         </label>
       </div>
+
+      <LocationPanel />
 
       <div className="party">
         <div className="field">

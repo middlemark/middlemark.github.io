@@ -19,6 +19,7 @@ import {
   uid,
 } from '../engine/allocation';
 import type { AlertFix } from '../engine/rules';
+import { MESSAGES, relocalizeTrip, type Locale, type Messages } from '../i18n';
 import type { PersistedState } from '../persistence/storage';
 
 export type State = PersistedState;
@@ -26,10 +27,11 @@ export type State = PersistedState;
 export type TripMeta = Partial<Pick<TripPlan, 'name' | 'date' | 'crag' | 'durationHours' | 'maxRappelM' | 'bolting'>>;
 
 export type Action =
-  | { type: 'trip/new' }
+  | { type: 'trip/new'; m: Messages }
   | { type: 'trip/select'; id: string }
-  | { type: 'trip/duplicate' }
-  | { type: 'trip/delete' }
+  | { type: 'trip/duplicate'; m: Messages }
+  | { type: 'locale/apply'; locale: Locale }
+  | { type: 'trip/delete'; locale: Locale }
   | { type: 'trip/import'; trip: TripPlan }
   | { type: 'trip/meta'; patch: TripMeta }
   | { type: 'trip/partySize'; size: PartySize }
@@ -72,31 +74,36 @@ function findType(state: State, trip: TripPlan, id: string): EquipmentType | und
   );
 }
 
-export function init(state: State): State {
-  if (state.trips.length) return { ...state, trips: state.trips.map(migrateTrip) };
-  const trip = createTrip(state.library, 'My first trip');
+export function init(state: State, locale: Locale = 'en'): State {
+  if (state.trips.length) return { ...state, trips: state.trips.map((t) => relocalizeTrip(migrateTrip(t), locale)) };
+  const m = MESSAGES[locale];
+  const trip = createTrip(state.library, m.defaults.firstTrip, m);
   return { ...state, trips: [trip], activeTripId: trip.id };
 }
 
 export function reducer(state: State, action: Action): State {
   switch (action.type) {
     case 'trip/new': {
-      const trip = createTrip(state.library);
+      const trip = createTrip(state.library, undefined, action.m);
       return { ...state, trips: [...state.trips, trip], activeTripId: trip.id };
+    }
+    case 'locale/apply': {
+      const trips = state.trips.map((t) => relocalizeTrip(t, action.locale));
+      return trips.every((t, i) => t === state.trips[i]) ? state : { ...state, trips };
     }
     case 'trip/select':
       return { ...state, activeTripId: action.id };
     case 'trip/duplicate': {
       const current = activeTrip(state);
       if (!current) return state;
-      const copy = duplicateTrip(current);
+      const copy = duplicateTrip(current, action.m);
       return { ...state, trips: [...state.trips, copy], activeTripId: copy.id };
     }
     case 'trip/delete': {
       const current = activeTrip(state);
       if (!current) return state;
       const trips = state.trips.filter((t) => t.id !== current.id);
-      return init({ ...state, trips, activeTripId: trips[0]?.id ?? null });
+      return init({ ...state, trips, activeTripId: trips[0]?.id ?? null }, action.locale);
     }
     case 'trip/import': {
       const trip = { ...migrateTrip(action.trip), id: uid('t_'), updatedAt: Date.now() };

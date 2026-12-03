@@ -1,4 +1,5 @@
 import { BUILTIN_BY_ID, BUILTIN_TYPES, CATALOG_VERSION } from '../domain/catalog';
+import { en, type Messages } from '../i18n/en';
 import {
   CLIMBER_SLOTS,
   type ChecklistLine,
@@ -93,35 +94,35 @@ export function linesForType(type: EquipmentType, input: NewLineInput = {}): Che
   return CLIMBER_SLOTS.map((cid) => blankLine(type, cid, input, groupId));
 }
 
-function seedLines(type: EquipmentType): ChecklistLine[] {
+/** Seed rows for a type, with default item names in the given language. */
+function seedLines(type: EquipmentType, m: Messages = en): ChecklistLine[] {
   const variants = type.defaults ?? [{ name: '', qty: type.defaultQty }];
-  return variants.flatMap((v) => linesForType(type, { name: v.name, qty: v.qty, attrs: v.attrs }));
+  return variants.flatMap((v) => linesForType(type, { name: m.seeds[v.name] ?? v.name, qty: v.qty, attrs: v.attrs }));
 }
 
 // ── Trip lifecycle ───────────────────────────────────────────────
 
-const DEFAULT_CLIMBERS: Climber[] = [
-  { id: 'c1', name: 'Climber 1', role: 'leader' },
-  { id: 'c2', name: 'Climber 2', role: 'second' },
-  { id: 'c3', name: 'Climber 3', role: 'second' },
-];
+function defaultClimbers(m: Messages): Climber[] {
+  return CLIMBER_SLOTS.map((id, i) => ({ id, name: m.defaults.climber(i + 1), role: i === 0 ? 'leader' : 'second' }));
+}
 
-export function createTrip(library: Library, name = 'New trip'): TripPlan {
+/** New trip with the default catalog; `m` sets the language of default names. */
+export function createTrip(library: Library, name?: string, m: Messages = en): TripPlan {
   const extraTypes = library.customTypes.filter((t) => t.includeByDefault);
   const seedTypes = [...BUILTIN_TYPES, ...extraTypes];
   const now = Date.now();
   return {
     id: uid('t_'),
-    name,
+    name: name ?? m.defaults.newTrip,
     date: new Date().toISOString().slice(0, 10),
     crag: '',
     partySize: 2,
     durationHours: 6,
     maxRappelM: 0,
     bolting: 'bolted',
-    climbers: DEFAULT_CLIMBERS.map((c) => ({ ...c })),
+    climbers: defaultClimbers(m),
     sections: { sport: true, multipitch: true, shared: true },
-    lines: seedTypes.flatMap(seedLines),
+    lines: seedTypes.flatMap((t) => seedLines(t, m)),
     customTypes: extraTypes.map((t) => ({ ...t })),
     catalogVersion: CATALOG_VERSION,
     createdAt: now,
@@ -135,7 +136,7 @@ export function migrateTrip(trip: TripPlan): TripPlan {
   const from = next.catalogVersion ?? 1;
   if (from >= CATALOG_VERSION) return next;
   const added = BUILTIN_TYPES.filter((t) => (t.since ?? 1) > from && !next.lines.some((l) => l.typeId === t.id));
-  next = { ...next, catalogVersion: CATALOG_VERSION, lines: [...next.lines, ...added.flatMap(seedLines)] };
+  next = { ...next, catalogVersion: CATALOG_VERSION, lines: [...next.lines, ...added.flatMap((t) => seedLines(t))] };
   return next;
 }
 
@@ -160,12 +161,12 @@ function ensureGroups(trip: TripPlan): TripPlan {
   return { ...trip, lines };
 }
 
-export function duplicateTrip(trip: TripPlan): TripPlan {
+export function duplicateTrip(trip: TripPlan, m: Messages = en): TripPlan {
   const now = Date.now();
   return {
     ...structuredClone(trip),
     id: uid('t_'),
-    name: `${trip.name} (copy)`,
+    name: m.defaults.copyOf(trip.name),
     lines: trip.lines.map((l) => ({ ...l, id: uid('l_'), packed: false, verified: false })),
     createdAt: now,
     updatedAt: now,

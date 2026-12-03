@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { formatPoint } from '../geo/parse';
 import { typeText, useT } from '../i18n';
+import { useUI } from '../state/uiContext';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { lockerListId } from './lockerListId';
@@ -27,7 +29,7 @@ export function LockerDatalists() {
 export function GearLocker({ onClose }: { onClose: () => void }) {
   const { dispatch } = useStore();
   const { library, types } = useTripView();
-  const [tab, setTab] = useState<'items' | 'types'>('items');
+  const [tab, setTab] = useState<'items' | 'types' | 'crags'>('items');
   const ref = useRef<HTMLDialogElement>(null);
 
   const m = useT();
@@ -63,6 +65,9 @@ export function GearLocker({ onClose }: { onClose: () => void }) {
         </button>
         <button role="tab" aria-selected={tab === 'types'} className={tab === 'types' ? 'on' : ''} onClick={() => setTab('types')}>
           {L.types(library.customTypes.length)}
+        </button>
+        <button role="tab" aria-selected={tab === 'crags'} className={tab === 'crags' ? 'on' : ''} onClick={() => setTab('crags')}>
+          {L.crags(library.crags.length)}
         </button>
       </div>
 
@@ -116,7 +121,7 @@ export function GearLocker({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </>
-      ) : (
+      ) : tab === 'types' ? (
         <>
           {!library.customTypes.length && <p className="empty">{L.noTypes}</p>}
           {library.customTypes.map((t) => (
@@ -147,7 +152,53 @@ export function GearLocker({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </>
+      ) : (
+        <CragList onUse={onClose} />
       )}
     </dialog>
+  );
+}
+
+/** Saved crags: rename, add notes, reuse on the current trip, or delete. */
+function CragList({ onUse }: { onUse: () => void }) {
+  const { state, dispatch } = useStore();
+  const { toast } = useUI();
+  const m = useT();
+  const L = m.locker;
+  const crags = [...state.library.crags].sort((a, b) => a.name.localeCompare(b.name, m.numberLocale));
+  if (!crags.length) return <p className="empty">{L.noCrags}</p>;
+  return (
+    <div className="crag-list">
+      {crags.map((c) => {
+        const at = c.base ?? c.parking;
+        return (
+          <div className="locker-item crag-item" key={c.id}>
+            <input aria-label={m.trip.crag} value={c.name} onChange={(e) => dispatch({ type: 'crag/update', id: c.id, patch: { name: e.target.value } })} />
+            <input
+              aria-label={L.notes}
+              placeholder={L.cragNotes}
+              value={c.notes}
+              onChange={(e) => dispatch({ type: 'crag/update', id: c.id, patch: { notes: e.target.value } })}
+            />
+            <span className="attrs" dir="ltr">
+              {at ? formatPoint(at) : ''}
+              {c.maxRappelM ? ` · ↧${c.maxRappelM} ${m.attrs.lengthM.unit}` : ''}
+            </span>
+            <button
+              onClick={() => {
+                dispatch({ type: 'trip/useCrag', crag: c });
+                toast(m.location.filled(c.name));
+                onUse();
+              }}
+            >
+              {L.useCrag}
+            </button>
+            <button className="icon" aria-label={L.deleteCrag} onClick={() => confirm(L.deleteCragConfirm(c.name)) && dispatch({ type: 'crag/remove', id: c.id })}>
+              ×
+            </button>
+          </div>
+        );
+      })}
+    </div>
   );
 }

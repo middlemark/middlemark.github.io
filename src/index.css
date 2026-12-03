@@ -497,6 +497,39 @@ a.btn:hover { border-color: var(--ink-3); }
   .crag-item { grid-template-columns: 1fr 1fr; }
 }
 
+/* ── Crag manager ───────────────────────────────────────────── */
+/* Room for the share menu, which the dialog would otherwise clip when the list is short. */
+.crag-manager { min-height: 380px; }
+.crag-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.crag-selected { margin-inline-start: auto; font-size: 13px; color: var(--ink-2); }
+.crag-toolbar .muted { opacity: 0.7; }
+.menu-note { margin: 4px 10px 8px; max-width: 260px; font-size: 13px; color: var(--ink-2); }
+.crag-rows { list-style: none; margin: 0 0 12px; padding: 0; }
+.crag-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule-2); }
+.crag-row.head { display: flex; padding: 4px 0; font-size: 13px; color: var(--ink-2); }
+.crag-info { display: grid; gap: 3px; min-width: 0; }
+.crag-info .alt { font-weight: 500; color: var(--ink-2); }
+.crag-info small { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-3); }
+.crag-info bdi { font-family: var(--mono); }
+.tag-ok { background: var(--ok-soft); color: var(--ok); }
+.tag-private { background: var(--rope-soft); color: var(--rope); }
+.crag-actions { display: flex; gap: 6px; align-items: center; }
+.crag-actions button { font-size: 13px; padding: 5px 9px; }
+.crag-section { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); margin: 18px 0 4px; }
+.crag-editor { display: grid; gap: 12px; }
+.crag-editor h3 { margin: 0; }
+.crag-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.crag-grid .span-2 { grid-column: span 2; }
+.crag-editor textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); resize: vertical; }
+.crag-editor .point-card input { font-size: 13.5px; }
+.crag-editor .inline { display: flex; gap: 6px; }
+.crag-editor .inline input { flex: 1; }
+@media (max-width: 760px) {
+  .crag-grid { grid-template-columns: 1fr 1fr; }
+  .crag-row { grid-template-columns: auto minmax(0, 1fr); }
+  .crag-actions { grid-column: 2; flex-wrap: wrap; }
+}
+
 @media print {
   @page { margin: 12mm; }
   :root { background: #fff; font-size: 10.5px; }

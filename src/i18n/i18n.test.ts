@@ -4,7 +4,7 @@ import { createTrip, typeIndex } from '../engine/allocation';
 import { analyze } from '../engine/rules';
 import { formatAlert, MESSAGES, relocalizeTrip, typeText } from './index';
 
-const lib = { items: [], customTypes: [] };
+const lib = { items: [], customTypes: [], crags: [] };
 
 describe('translations', () => {
   it('cover every built-in type, check and attribute in every language', () => {

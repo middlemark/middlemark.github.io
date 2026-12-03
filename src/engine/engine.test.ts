@@ -4,7 +4,7 @@ import { reducer, type State } from '../state/store';
 import { createTrip, migrateTrip, setPartySize, typeIndex } from './allocation';
 import { analyze } from './rules';
 
-const lib: Library = { items: [], customTypes: [] };
+const lib: Library = { items: [], customTypes: [], crags: [] };
 const run = (trip: TripPlan) => analyze(trip, typeIndex(trip, lib));
 const line = (trip: TripPlan, typeId: string) => trip.lines.find((l) => l.typeId === typeId)!;
 const patchLine = (trip: TripPlan, typeId: string, patch: object): TripPlan => {
@@ -144,7 +144,7 @@ describe('rules', () => {
 describe('store', () => {
   const base = (): State => {
     const trip = createTrip(lib);
-    return { trips: [trip], activeTripId: trip.id, library: { items: [], customTypes: [] } };
+    return { trips: [trip], activeTripId: trip.id, library: { items: [], customTypes: [], crags: [] } };
   };
 
   it('creates a custom per-person type, replicates rows, and saves it to the library', () => {

@@ -7,7 +7,7 @@ import { writeXlsx } from '../export/xlsx';
 import { writeOds } from '../export/ods';
 import { en } from '../i18n/en';
 
-const lib = { items: [], customTypes: [] };
+const lib = { items: [], customTypes: [], crags: [] };
 const trip = { ...createTrip(lib, 'Test & <Trip>'), crag: "O'Brien Wall" };
 const wb = buildTripWorkbook(trip, typeIndex(trip, lib), en);
 

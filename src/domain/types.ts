@@ -94,11 +94,37 @@ export interface ChecklistLine {
   groupId: string;
 }
 
+/** WGS84 coordinates in decimal degrees. */
+export interface GeoPoint {
+  lat: number;
+  lng: number;
+}
+
+/** Where the trip happens: where the car is left, and where the climbing starts. */
+export interface TripLocation {
+  parking?: GeoPoint;
+  base?: GeoPoint;
+  /** Where the location came from, e.g. 'OpenBeta', 'OpenStreetMap', 'GPX'. */
+  source?: string;
+}
+
+/** A resolved crag saved for reuse, so later trips fill in offline. */
+export interface CragRecord {
+  id: string;
+  name: string;
+  parking?: GeoPoint;
+  base?: GeoPoint;
+  maxRappelM?: number;
+  notes: string;
+  source?: string;
+}
+
 export interface TripPlan {
   id: string;
   name: string;
   date: string;
   crag: string;
+  location?: TripLocation;
   partySize: PartySize;
   durationHours: number;
   maxRappelM: number;
@@ -119,6 +145,8 @@ export interface TripPlan {
 export interface Library {
   items: GearLockerItem[];
   customTypes: EquipmentType[];
+  /** Saved crags with their coordinates. */
+  crags: CragRecord[];
 }
 
 /** Input step per tracking unit. Display text lives in src/i18n. */

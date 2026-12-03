@@ -24,7 +24,7 @@ export interface PersistedState {
   library: Library;
 }
 
-const EMPTY_LIBRARY: Library = { items: [], customTypes: [] };
+const EMPTY_LIBRARY: Library = { items: [], customTypes: [], crags: [] };
 
 function read<T>(name: keyof typeof KEYS, fallback: T): T {
   try {
@@ -41,7 +41,7 @@ export function loadState(): PersistedState {
   return {
     trips: Array.isArray(trips) ? trips : [],
     activeTripId: read<string | null>('active', null),
-    library: { items: library.items ?? [], customTypes: library.customTypes ?? [] },
+    library: { items: library.items ?? [], customTypes: library.customTypes ?? [], crags: library.crags ?? [] },
   };
 }
 

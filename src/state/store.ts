@@ -4,10 +4,12 @@ import type {
   ChecklistLine,
   Climber,
   ClimberId,
+  CragRecord,
   EquipmentType,
   GearLockerItem,
   PartySize,
   SectionId,
+  TripLocation,
   TripPlan,
 } from '../domain/types';
 import {
@@ -48,6 +50,13 @@ export type Action =
   | { type: 'locker/save'; item: Omit<GearLockerItem, 'id'> }
   | { type: 'locker/update'; id: string; patch: Partial<Omit<GearLockerItem, 'id'>> }
   | { type: 'locker/remove'; id: string }
+  | { type: 'trip/location'; location: TripLocation | undefined }
+  /** Fill the trip's crag name, coordinates and rappel length from a saved crag. */
+  | { type: 'trip/useCrag'; crag: CragRecord }
+  /** Save (or update, matched by name) a crag for reuse. */
+  | { type: 'crag/save'; crag: Omit<CragRecord, 'id'> }
+  | { type: 'crag/update'; id: string; patch: Partial<Omit<CragRecord, 'id'>> }
+  | { type: 'crag/remove'; id: string }
   | { type: 'alert/fix'; fix: AlertFix }
   | { type: 'trip/resetChecks' };
 
@@ -174,6 +183,7 @@ export function reducer(state: State, action: Action): State {
       return {
         ...state,
         library: {
+          ...state.library,
           items: state.library.items.filter((i) => i.typeId !== action.id),
           customTypes: state.library.customTypes.filter((t) => t.id !== action.id),
         },
@@ -201,7 +211,7 @@ export function reducer(state: State, action: Action): State {
         type && !state.library.customTypes.some((t) => t.id === type.id)
           ? [...state.library.customTypes, type]
           : state.library.customTypes;
-      return { ...state, library: { items, customTypes } };
+      return { ...state, library: { ...state.library, items, customTypes } };
     }
     case 'locker/update':
       return {
@@ -216,6 +226,33 @@ export function reducer(state: State, action: Action): State {
         ...state,
         library: { ...state.library, items: state.library.items.filter((i) => i.id !== action.id) },
       };
+    case 'trip/location':
+      return updateTrip(state, (t) => ({ ...t, location: action.location }));
+    case 'trip/useCrag': {
+      const { crag } = action;
+      return updateTrip(state, (t) => ({
+        ...t,
+        crag: crag.name,
+        location: { parking: crag.parking, base: crag.base, source: crag.source },
+        maxRappelM: crag.maxRappelM ?? t.maxRappelM,
+      }));
+    }
+    case 'crag/save': {
+      const crag = { ...action.crag, name: action.crag.name.trim() };
+      const key = crag.name.toLocaleLowerCase();
+      const existing = state.library.crags.find((c) => c.name.trim().toLocaleLowerCase() === key);
+      const crags = existing
+        ? state.library.crags.map((c) => (c === existing ? { ...c, ...crag } : c))
+        : [...state.library.crags, { ...crag, id: uid('cr_') }];
+      return { ...state, library: { ...state.library, crags } };
+    }
+    case 'crag/update':
+      return {
+        ...state,
+        library: { ...state.library, crags: state.library.crags.map((c) => (c.id === action.id ? { ...c, ...action.patch } : c)) },
+      };
+    case 'crag/remove':
+      return { ...state, library: { ...state.library, crags: state.library.crags.filter((c) => c.id !== action.id) } };
     case 'alert/fix': {
       const { fix } = action;
       if (fix.kind === 'enableSection') return reducer(state, { type: 'trip/section', section: fix.section, enabled: true });

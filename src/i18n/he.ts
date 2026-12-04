@@ -458,7 +458,7 @@ export const he: Messages = {
     shareLinkHint: 'טלגרם, סיגנל, וואטסאפ… הטיול נמצא בתוך הקישור ולא מועלה לשום מקום',
     telegram: 'שליחה בטלגרם',
     telegramHint: 'פותח את טלגרם עם הקישור מוכן לשליחה',
-    linkText: (name) => `טיול הטיפוס "${name}" ב-Middlemark`,
+    linkText: (name, when, crag) => [`🧗 ${name}`, when && `📅 ${when}`, crag && `📍 ${crag}`].filter(Boolean).join('\n'),
     linkCopied: 'הקישור הועתק. הדביקו אותו בטלגרם, בסיגנל או בכל צ׳אט',
     longLink: 'הקישור לטיול הזה ארוך. אם אפליקציית הצ׳אט קוטעת אותו, שלחו את קובץ הטיול במקום',
     copyThisLink: 'העתיקו את הקישור:',

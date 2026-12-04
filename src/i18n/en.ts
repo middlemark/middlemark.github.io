@@ -459,7 +459,7 @@ export const en = {
     shareLinkHint: 'Telegram, Signal, WhatsApp… The trip is inside the link, never uploaded',
     telegram: 'Send in Telegram',
     telegramHint: 'Opens Telegram with the link ready to send',
-    linkText: (name: string) => `Climbing trip “${name}” in Middlemark`,
+    linkText: (name: string, when: string, crag: string) => [`🧗 ${name}`, when && `📅 ${when}`, crag && `📍 ${crag}`].filter(Boolean).join('\n'),
     linkCopied: 'Link copied. Paste it in Telegram, Signal or any chat',
     longLink: 'This trip makes a long link. If a chat app cuts it, send the trip file instead',
     copyThisLink: 'Copy this link:',

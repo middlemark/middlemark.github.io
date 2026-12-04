@@ -44,12 +44,19 @@ export function ExportMenu() {
     }
   };
 
+  /** The message above the link preview: trip name, a readable date and the crag. */
+  const message = () => {
+    const day = new Date(`${trip.date}T12:00:00`);
+    const when = Number.isNaN(day.getTime()) ? trip.date : day.toLocaleDateString(m.numberLocale, { weekday: 'long', day: 'numeric', month: 'long' });
+    return E.linkText(trip.name, when, trip.crag.trim());
+  };
+
   /** The trip as a link, for Telegram, Signal, WhatsApp or email: the share sheet on phones, the clipboard elsewhere. */
   const shareLink = async () => {
     const url = tripLink(trip, library, locale);
     if (url.length > LONG_LINK) toast(E.longLink);
     try {
-      if (navigator.share) await navigator.share({ title: trip.name, text: E.linkText(trip.name), url });
+      if (navigator.share) await navigator.share({ title: trip.name, text: message(), url });
       else {
         await navigator.clipboard.writeText(url);
         toast(E.linkCopied);
@@ -80,7 +87,7 @@ export function ExportMenu() {
 
   const telegram = () => {
     const url = tripLink(trip, library, locale);
-    const href = `https://t.me/share/url?${new URLSearchParams({ url, text: E.linkText(trip.name) })}`;
+    const href = `https://t.me/share/url?${new URLSearchParams({ url, text: message() })}`;
     window.open(href, '_blank', 'noopener');
   };
 

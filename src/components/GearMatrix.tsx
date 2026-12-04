@@ -5,6 +5,7 @@ import { qtyText, typeText, useT } from '../i18n';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { useUI } from '../state/uiContext';
+import { uid } from '../engine/allocation';
 import { AddItemBuilder } from './AddItemBuilder';
 import { CarrierPicker } from './CarrierPicker';
 import { groupRows, type Group } from './matrixUtils';
@@ -66,26 +67,37 @@ export function GearMatrix({ section, domain }: { section: SectionId; domain: Su
 }
 
 function RowLabel({ group, name, qty }: { group: Group; name?: string; qty?: string }) {
-  const { openDrawer, drawerGroup } = useUI();
+  const { openDrawer, drawerGroup, toast } = useUI();
+  const { dispatch } = useStore();
   const { flagged } = useTripView();
   const m = useT();
   const t = group.type;
   const text = typeText(t, m);
   const isFlagged = group.rows.some((r) => flagged.has(r.line.id));
+  /** Another row like this one (for every climber when per person), with checks cleared. */
+  const duplicate = () => {
+    dispatch({ type: 'group/duplicate', groupId: group.id, newGroupId: uid('g_') });
+    toast(m.drawer.duplicated(text.label));
+  };
   return (
-    <button className={`row-label ${drawerGroup === group.id ? 'active' : ''} ${isFlagged ? 'flagged' : ''}`} onClick={() => openDrawer(group.id)}>
-      <span className="row-title">
-        {text.label}
-        {qty && <span className="row-qty">{qty}</span>}
-      </span>
-      <span className="row-meta">
-        {name && <span className="row-name">{name}</span>}
-        {t.critical && <span className="tag tag-critical">‼ {text.verify}</span>}
-        {!t.critical && text.verify && <span className="tag">✓ {text.verify}</span>}
-        {t.conditional && <span className="tag">{m.common.optional}</span>}
-        {!t.builtin && <span className="tag tag-custom">{m.common.custom}</span>}
-      </span>
-    </button>
+    <div className="row-head">
+      <button className={`row-label ${drawerGroup === group.id ? 'active' : ''} ${isFlagged ? 'flagged' : ''}`} onClick={() => openDrawer(group.id)}>
+        <span className="row-title">
+          {text.label}
+          {qty && <span className="row-qty">{qty}</span>}
+        </span>
+        <span className="row-meta">
+          {name && <span className="row-name">{name}</span>}
+          {t.critical && <span className="tag tag-critical">‼ {text.verify}</span>}
+          {!t.critical && text.verify && <span className="tag">✓ {text.verify}</span>}
+          {t.conditional && <span className="tag">{m.common.optional}</span>}
+          {!t.builtin && <span className="tag tag-custom">{m.common.custom}</span>}
+        </span>
+      </button>
+      <button className="icon row-dup" aria-label={m.matrix.duplicateRow(text.label)} title={m.drawer.duplicateTitle} onClick={duplicate}>
+        ⧉
+      </button>
+    </div>
   );
 }
 

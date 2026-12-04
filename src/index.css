@@ -246,6 +246,11 @@ details:not([open]) > summary .chev::after { content: '▸'; }
   padding: 7px 10px; margin-inline-start: -10px; min-width: 0;
 }
 .row-label:hover { background: #efe9dc; }
+.row-head { display: grid; grid-template-columns: minmax(0, max-content) auto; justify-content: start; align-items: center; gap: 2px; min-width: 0; }
+.row-dup { opacity: 0.45; font-size: 15px; }
+.matrix-row:hover .row-dup, .row-dup:focus-visible { opacity: 1; }
+/* Touch screens have no hover: keep it visible there. */
+@media (hover: none) { .row-dup { opacity: 0.8; } }
 .row-label.active { background: #e9e2d2; box-shadow: inset 3px 0 0 var(--ink); }
 [dir='rtl'] .row-label.active { box-shadow: inset -3px 0 0 var(--ink); }
 .row-label.flagged .row-title::after { content: ' •'; color: var(--warn); }

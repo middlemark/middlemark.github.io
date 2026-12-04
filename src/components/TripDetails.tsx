@@ -5,6 +5,7 @@ import { useStore, type TripMeta } from '../state/store';
 import { useT } from '../i18n';
 import { useTripView } from '../state/tripContext';
 import { Meter } from './StatusStrip';
+import { TripLinks } from './TripLinks';
 import { initials } from './initials';
 
 /** Trip configuration: metadata, party size and climber profiles. */
@@ -51,6 +52,8 @@ export function TripDetails() {
           </select>
         </label>
       </div>
+
+      <TripLinks />
 
       <div className="party">
         <div className="field">

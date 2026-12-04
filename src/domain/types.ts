@@ -1,5 +1,7 @@
 // Core data model (conceptual entities from the architecture spec).
 
+import type { TripLink } from './links';
+
 export type SectionId = 'sport' | 'multipitch' | 'shared';
 export type SubDomain = 'climbing' | 'outdoor';
 export type Allocation = 'perPerson' | 'shared';
@@ -149,6 +151,8 @@ export interface TripPlan {
   date: string;
   crag: string;
   location?: TripLocation;
+  /** Web pages for the trip: topo, weather, permits. */
+  links?: TripLink[];
   partySize: PartySize;
   durationHours: number;
   maxRappelM: number;

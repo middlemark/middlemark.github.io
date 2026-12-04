@@ -31,6 +31,13 @@ describe('trip links', () => {
     expect(back.customTypes.map((t) => t.id)).toContain(custom.id);
   });
 
+  it('carries the trip’s links', () => {
+    const links = [{ label: 'Topo', url: 'https://example.com/topo' }, { url: 'https://example.com/weather' }];
+    for (const t of [{ ...trip, links }, { ...createTrip({ items: [], customTypes: [], crags: [] }, undefined, MESSAGES.he), links }]) {
+      expect(tripFromHash(new URL(tripLink(t, lib, 'he', 'https://middlemark.github.io/')).hash)!.links).toEqual(links);
+    }
+  });
+
   it('stays under Telegram’s limit for a full three-person trip', () => {
     const three = setPartySize(createTrip(lib), 3);
     expect(tripLink(three, lib, 'he', 'https://middlemark.github.io/').length).toBeLessThan(2500);

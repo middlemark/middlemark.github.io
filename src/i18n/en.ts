@@ -175,6 +175,14 @@ export const en = {
     hours: (h: number) => `${h} h`,
     climberName: (n: number) => `Climber ${n} name`,
     climberRole: (n: number) => `Climber ${n} role`,
+    links: 'Links',
+    linksHint: 'Topo, weather, permits, the route’s page…',
+    linkLabel: 'Link title',
+    linkLabelPlaceholder: 'e.g. Topo',
+    linkUrl: 'Link address',
+    addLink: '+ Add link',
+    openLink: (label: string) => `Open ${label}`,
+    removeLink: (label: string) => `Remove link ${label}`,
   },
 
   location: {

@@ -174,6 +174,14 @@ export const he: Messages = {
     hours: (h) => `${h} שע׳`,
     climberName: (n) => `שם מטפס/ת ${n}`,
     climberRole: (n) => `תפקיד מטפס/ת ${n}`,
+    links: 'קישורים',
+    linksHint: 'טופו, מזג אוויר, אישורים, דף המסלול…',
+    linkLabel: 'כותרת הקישור',
+    linkLabelPlaceholder: 'למשל: טופו',
+    linkUrl: 'כתובת הקישור',
+    addLink: '+ הוספת קישור',
+    openLink: (label) => `פתיחת ${label}`,
+    removeLink: (label) => `הסרת הקישור ${label}`,
   },
 
   location: {

@@ -34,11 +34,20 @@ export function CragManager({ onUse }: { onUse: () => void }) {
 
   if (editing) return <CragEditor crag={editing} onDone={() => setEditing(null)} />;
 
-  const saved = [...state.library.crags].sort((a, b) => a.name.localeCompare(b.name, m.numberLocale));
-  const savedIds = new Set(saved.map((c) => c.id));
+  const all = [...state.library.crags].sort((a, b) => a.name.localeCompare(b.name, m.numberLocale));
+  const savedIds = new Set(all.map((c) => c.id));
+  const saved = all.filter((c) => !c.archived);
+  const archived = all.filter((c) => c.archived);
   const communityOnly = community.filter((c) => !savedIds.has(c.id)).sort((a, b) => a.name.localeCompare(b.name, m.numberLocale));
   const chosen = saved.filter((c) => selected.has(c.id));
   const toggle = (id: string) => setSelected((s) => (s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set([...s, id])));
+
+  /** Archive is local: it hides the crag on this device and doesn't count as an edit. */
+  const archive = (c: CragRecord, on: boolean) => {
+    dispatch({ type: 'crag/put', crag: { ...c, archived: on || undefined } });
+    setSelected((s) => new Set([...s].filter((x) => x !== c.id)));
+    toast(on ? C.archivedToast(c.name) : C.restored(c.name));
+  };
 
   const use = (c: CragRecord) => {
     dispatch({ type: 'trip/useCrag', crag: c });
@@ -96,6 +105,7 @@ export function CragManager({ onUse }: { onUse: () => void }) {
             <CragRow key={c.id} crag={c} checked={selected.has(c.id)} onCheck={() => toggle(c.id)}>
               <button onClick={() => use(c)}>{m.locker.useCrag}</button>
               <button onClick={() => setEditing(c)}>{C.edit}</button>
+              <button onClick={() => archive(c, true)}>{C.archive}</button>
               <button
                 className="icon"
                 aria-label={m.locker.deleteCrag}
@@ -106,6 +116,26 @@ export function CragManager({ onUse }: { onUse: () => void }) {
             </CragRow>
           ))}
         </ul>
+      )}
+
+      {archived.length > 0 && (
+        <details className="crag-archive">
+          <summary>{C.archivedList(archived.length)}</summary>
+          <ul className="crag-rows">
+            {archived.map((c) => (
+              <CragRow key={c.id} crag={c}>
+                <button onClick={() => archive(c, false)}>{C.restore}</button>
+                <button
+                  className="icon"
+                  aria-label={m.locker.deleteCrag}
+                  onClick={() => confirm(m.locker.deleteCragConfirm(c.name)) && dispatch({ type: 'crag/remove', id: c.id })}
+                >
+                  ×
+                </button>
+              </CragRow>
+            ))}
+          </ul>
+        </details>
       )}
 
       {communityOnly.length > 0 && (

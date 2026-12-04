@@ -515,6 +515,14 @@ a.btn:hover { border-color: var(--ink-3); }
 .tag-private { background: var(--rope-soft); color: var(--rope); }
 .crag-actions { display: flex; gap: 6px; align-items: center; }
 .crag-actions button { font-size: 13px; padding: 5px 9px; }
+.crag-archive { margin: 4px 0 12px; }
+.crag-archive > summary { cursor: pointer; font-size: 13.5px; color: var(--ink-2); padding: 6px 0; }
+.crag-archive .crag-row { opacity: 0.75; }
+.crag-browser { display: grid; gap: 8px; justify-items: start; }
+.crag-browser .place-results { width: 100%; }
+.place-results .alt { font-weight: 500; color: var(--ink-2); }
+.place-results li.archived { opacity: 0.7; }
+.link-btn { border: none; background: none; padding: 2px 0; color: var(--ink-2); text-decoration: underline; font-size: 13.5px; }
 .crag-section { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); margin: 18px 0 4px; }
 .crag-editor { display: grid; gap: 12px; }
 .crag-editor h3 { margin: 0; }

@@ -209,6 +209,8 @@ details:not([open]) > summary .chev::after { content: '▸'; }
 .kit-item.lacking .kit-state { color: var(--warn); }
 .kit-actions { display: flex; gap: 4px; }
 .kit-actions button { font-size: 12px; padding: 3px 8px; }
+.kit-borrow { color: var(--ink-2); }
+.kit-borrow[aria-pressed='true'] { color: var(--ink); border-color: var(--ink-3); background: var(--hover); font-weight: 700; }
 .climber-fields input { flex: 1 1 0; width: 0; font-weight: 700; padding: 5px 8px; }
 .climber-fields select { flex: none; }
 .climber-fields select { padding: 5px 6px; }

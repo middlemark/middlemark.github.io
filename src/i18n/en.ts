@@ -541,9 +541,9 @@ export const en = {
     have: '✓',
     lacking: 'Missing',
     borrowed: 'Borrowed',
+    borrowedCount: (n: number) => `${n} borrowed`,
     add: 'Add',
     markBorrowed: 'Borrowed',
-    unmarkBorrowed: 'Not borrowed',
   },
 
   print: {

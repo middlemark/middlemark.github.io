@@ -539,9 +539,9 @@ export const he: Messages = {
     have: '✓',
     lacking: 'חסר',
     borrowed: 'מושאל',
+    borrowedCount: (n) => `${n} ${n === 1 ? 'מושאל' : 'מושאלים'}`,
     add: 'הוספה',
     markBorrowed: 'מושאל',
-    unmarkBorrowed: 'לא מושאל',
   },
 
   print: {

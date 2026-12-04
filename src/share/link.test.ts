@@ -31,6 +31,16 @@ describe('trip links', () => {
     expect(back.customTypes.map((t) => t.id)).toContain(custom.id);
   });
 
+  it('carries rows borrowed from a teammate', () => {
+    const fresh = createTrip({ items: [], customTypes: [], crags: [] }, undefined, MESSAGES.he);
+    const at = fresh.lines.findIndex((l) => l.climberId === 'c2');
+    const borrowed = { ...fresh, lines: fresh.lines.map((l, i) => (i === at ? { ...l, borrowedFrom: 'c1' as const } : l)) };
+    const back = tripFromHash(new URL(tripLink(borrowed, lib, 'he', 'https://middlemark.github.io/')).hash)!;
+    expect(back.lines[at].borrowedFrom).toBe('c1');
+    expect(back.lines.filter((l) => l.borrowedFrom)).toHaveLength(1);
+    expect(diffTrip(borrowed, 'he').f).toBe(diffTrip(fresh, 'he').f);
+  });
+
   it('carries the trip’s links', () => {
     const links = [{ label: 'Topo', url: 'https://example.com/topo' }, { url: 'https://example.com/weather' }];
     for (const t of [{ ...trip, links }, { ...createTrip({ items: [], customTypes: [], crags: [] }, undefined, MESSAGES.he), links }]) {

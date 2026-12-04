@@ -68,6 +68,7 @@ export function packTrip(trip: TripPlan): PackedTrip {
     if (l.climberId) out.c = l.climberId;
     for (const k of Object.keys(LINE_DEFAULTS) as (keyof typeof LINE_DEFAULTS)[]) if (l[k] !== LINE_DEFAULTS[k]) Object.assign(out, { [k]: l[k] });
     if (Object.keys(l.attrs).length) out.attrs = l.attrs;
+    if (l.borrowedFrom) out.borrowedFrom = l.borrowedFrom;
     return out;
   });
   const { createdAt: _created, lines: _lines, ...rest } = trip;

@@ -132,12 +132,19 @@ export function createTrip(library: Library, name?: string, m: Messages = en): T
 
 /** Bring a stored trip up to the current catalog: seed rows for built-in types added since. */
 export function migrateTrip(trip: TripPlan): TripPlan {
-  let next = ensureGroups(trip);
+  let next = moveKitBorrowed(ensureGroups(trip));
   const from = next.catalogVersion ?? 1;
   if (from >= CATALOG_VERSION) return next;
   const added = BUILTIN_TYPES.filter((t) => (t.since ?? 1) > from && !next.lines.some((l) => l.typeId === t.id));
   next = { ...next, catalogVersion: CATALOG_VERSION, lines: [...next.lines, ...added.flatMap((t) => seedLines(t))] };
   return next;
+}
+
+/** Kit needs marked borrowed from outside the team: no longer a thing; they show as missing again. */
+function moveKitBorrowed(trip: TripPlan): TripPlan {
+  if (!trip.kitBorrowed) return trip;
+  const { kitBorrowed: _old, ...rest } = trip;
+  return rest;
 }
 
 /**

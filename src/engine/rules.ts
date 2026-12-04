@@ -61,7 +61,7 @@ export function computeTotals(trip: TripPlan, rows: Row[]): Totals {
   let ropeLengthM = 0;
   let tagLineReady = false;
   for (const { line, type } of rows) {
-    if (line.qty <= 0) continue;
+    if (line.qty <= 0 || line.borrowedFrom) continue;
     if (type.unit === 'liters') waterL += line.qty;
     if (type.unit === 'kcal') kcal += line.qty;
     if (type.role === 'rope') ropeLengthM = Math.max(ropeLengthM, num(line.attrs.lengthM));
@@ -84,7 +84,7 @@ const round = (n: number) => Math.round(n * 100) / 100;
 
 /** Does this row count toward readiness? (bringing it, and not optional-unless-required) */
 export function counts(row: Row, totals: Totals): boolean {
-  if (row.line.qty <= 0) return false;
+  if (row.line.qty <= 0 || row.line.borrowedFrom) return false;
   if (row.type.conditional) return row.type.role === 'tagLine' && totals.tagLineRequired;
   return true;
 }

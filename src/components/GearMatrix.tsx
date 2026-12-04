@@ -114,6 +114,13 @@ function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] })
   const m = useT();
   const label = typeText(group.type, m);
   const byClimber = new Map(group.rows.map((r) => [r.line.climberId, r]));
+  // Who uses each climber's item too, by borrowing it.
+  const borrowers = new Map<string, string>();
+  for (const r of group.rows) {
+    const lender = r.line.borrowedFrom;
+    const who = climbers.find((x) => x.id === r.line.climberId)?.name;
+    if (lender && who && r.line.qty > 0) borrowers.set(lender, [borrowers.get(lender), who].filter(Boolean).join(', '));
+  }
   const name = uniform(group.rows.map((r) => r.line.name.trim()));
   const qty = uniform(group.rows.map((r) => r.line.qty));
   const counted = group.rows.filter((r) => counts(r, analysis.totals));
@@ -127,6 +134,18 @@ function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] })
         const r = byClimber.get(c.id);
         if (!r) return <span className="cell none" key={c.id} aria-label={`${c.name}: ${m.matrix.notListed}`}>·</span>;
         const { line, type } = r;
+        const lenderAt = line.borrowedFrom ? climbers.findIndex((x) => x.id === line.borrowedFrom) : -1;
+        if (lenderAt >= 0) {
+          const lender = climbers[lenderAt];
+          return (
+            <span key={c.id} id={`line-${line.id}`} className="cell borrowed" title={`${c.name}: ${m.kit.borrowedFromLong(lender.name)}`}>
+              <span className={`avatar a${lenderAt}`} aria-hidden="true">
+                {initials(lender.name, lenderAt)}
+              </span>
+              <span className="sr-only">{`${c.name}: ${label.label} — ${m.kit.borrowedFromLong(lender.name)}`}</span>
+            </span>
+          );
+        }
         const skipped = line.qty <= 0;
         const state = skipped ? 'skip' : isReady(line, type) ? 'ready' : line.packed ? 'pending' : 'todo';
         const detail = [name === undefined && line.name.trim(), qty === undefined && !skipped && qtyText(line.qty, type, m)].filter(Boolean).join(' ');
@@ -140,7 +159,7 @@ function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] })
             disabled={skipped}
             aria-pressed={line.packed}
             aria-label={`${c.name}: ${label.label} — ${status}`}
-            title={`${c.name}: ${status}${line.name ? ` · ${line.name}` : ''}`}
+            title={`${c.name}: ${status}${line.name ? ` · ${line.name}` : ''}${borrowers.get(c.id) ? ` · ${m.kit.alsoFor(borrowers.get(c.id)!)}` : ''}`}
             onClick={() => dispatch({ type: 'line/update', id: line.id, patch: { packed: !line.packed } })}
           >
             <span className="tick" aria-hidden="true" />

@@ -202,15 +202,21 @@ details:not([open]) > summary .chev::after { content: '▸'; }
 .kit-list { display: grid; gap: 6px; padding: 6px 8px; min-width: 280px; }
 .kit-list small { color: var(--ink-2); }
 .kit-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.kit-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 32px; }
+.kit-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 36px; }
+.kit-name { display: grid; gap: 1px; min-width: 0; }
 .kit-state { font-size: 12px; font-weight: 700; }
 .kit-item.have .kit-state { color: var(--ok); }
 .kit-item.borrowed .kit-state { color: var(--ink-2); }
 .kit-item.lacking .kit-state { color: var(--warn); }
 .kit-actions { display: flex; gap: 4px; }
 .kit-actions button { font-size: 12px; padding: 3px 8px; }
-.kit-borrow { color: var(--ink-2); }
-.kit-borrow[aria-pressed='true'] { color: var(--ink); border-color: var(--ink-3); background: var(--hover); font-weight: 700; }
+.kit-borrow { font-size: 12px; padding: 3px 6px; max-width: 130px; }
+.borrow-field { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.borrow-field select { padding: 4px 6px; }
+.borrow-note { margin: 0; font-size: 13px; color: var(--ink-2); }
+/* A borrowed item: the lender's avatar stands in for the tick. */
+.cell.borrowed { display: grid; place-items: center; cursor: default; }
+.cell.borrowed .avatar { width: 24px; height: 24px; font-size: 11px; opacity: 0.85; }
 .climber-fields input { flex: 1 1 0; width: 0; font-weight: 700; padding: 5px 8px; }
 .climber-fields select { flex: none; }
 .climber-fields select { padding: 5px 6px; }

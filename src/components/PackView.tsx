@@ -98,7 +98,7 @@ export function PackView() {
 
 function PackItem({ row }: { row: Row }) {
   const { dispatch } = useStore();
-  const { flagged, analysis } = useTripView();
+  const { flagged, analysis, trip } = useTripView();
   const m = useT();
   const P = m.pack;
   const text = typeText(row.type, m);
@@ -107,16 +107,28 @@ function PackItem({ row }: { row: Row }) {
   const ready = isReady(line, type);
   const optional = !counts(row, analysis.totals);
   const shared = !line.climberId;
+  const name = (id: string | null | undefined) => trip.climbers.find((c) => c.id === id)?.name;
+  const lender = line.borrowedFrom ? name(line.borrowedFrom) : undefined;
+  // Teammates borrowing this climber's item: the same gear row, borrowed from them.
+  const alsoFor = line.climberId
+    ? trip.lines
+        .filter((l) => l.groupId === line.groupId && l.borrowedFrom === line.climberId && l.qty > 0)
+        .map((l) => name(l.climberId))
+        .filter(Boolean)
+        .join(', ')
+    : '';
 
   return (
     <div id={`line-${line.id}`} className={`pack-item ${ready ? 'ready' : ''} ${flagged.has(line.id) ? 'flagged' : ''}`}>
-      <button className="pack-tick" aria-pressed={line.packed} onClick={() => update({ packed: !line.packed })}>
+      <button className="pack-tick" aria-pressed={line.packed} disabled={!!lender} onClick={() => update({ packed: !line.packed })}>
         <span className="tick" aria-hidden="true" />
         <span className="pack-text">
           <b>
             {text.label}
             {shared && <span className="tag">{line.carrier === 'split' ? P.split : P.team}</span>}
             {optional && <span className="tag">{m.common.optional}</span>}
+            {lender && <span className="tag">{m.kit.borrowedFromLong(lender)}</span>}
+            {alsoFor && <span className="tag">{m.kit.alsoFor(alsoFor)}</span>}
           </b>
           <span>{[line.name, qtyText(line.qty, type, m), line.notes].filter(Boolean).join(' · ')}</span>
         </span>

@@ -94,6 +94,11 @@ export interface ChecklistLine {
   packed: boolean;
   verified: boolean;
   carrier: Carrier;
+  /**
+   * Per-person rows: this climber uses a teammate's instead of bringing one. The teammate's row
+   * covers it; this row isn't packed or counted. Absent when they bring their own.
+   */
+  borrowedFrom?: ClimberId;
   /** Rows replicated for each climber share a group id (one matrix row). Shared rows: own id. */
   groupId: string;
 }
@@ -161,7 +166,7 @@ export interface TripPlan {
   bolting: BoltingStyle;
   /** Always three slots; only the first `partySize` are active. */
   climbers: Climber[];
-  /** Minimum-kit needs each climber borrows instead of listing (need ids from engine/kit). */
+  /** Old: kit needs borrowed from outside the team. Dropped when a trip loads; borrowing is now between climbers (ChecklistLine.borrowedFrom). */
   kitBorrowed?: Partial<Record<ClimberId, string[]>>;
   sections: Record<SectionId, boolean>;
   lines: ChecklistLine[];

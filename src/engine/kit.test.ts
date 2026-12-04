@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TripPlan } from '../domain/types';
 import { reducer, type State } from '../state/store';
-import { createTrip, typeIndex } from './allocation';
+import { createTrip, migrateTrip, typeIndex } from './allocation';
 import { climberKit } from './kit';
 import { analyze } from './rules';
 
@@ -37,13 +37,42 @@ describe('minimum personal kit', () => {
     expect(new Set(harness.map((l) => l.groupId)).size).toBe(1);
   });
 
-  it('accepts a PAS instead of a sling, and a borrowed item', () => {
+  it('accepts a PAS instead of a sling', () => {
     const noTether = { ...fresh, lines: fresh.lines.filter((l) => !(l.climberId === 'c1' && ['cleaning-tether', 'slings'].includes(l.typeId))) };
     expect(missingOf(noTether, 'c1')).toEqual([]); // the multipitch PAS covers it
-    const noShoes = { ...fresh, lines: fresh.lines.map((l) => (l.typeId === 'shoes' && l.climberId === 'c1' ? { ...l, qty: 0 } : l)) };
-    const borrowed = tripOf(reducer(state(noShoes), { type: 'kit/borrowed', climberId: 'c1', need: 'shoes', borrowed: true }));
-    expect(kitAlerts(borrowed)).toEqual([]);
-    expect(climberKit(borrowed, typeIndex(borrowed, lib), 'c1').find((k) => k.need.id === 'shoes')).toMatchObject({ borrowed: true, have: 0 });
+  });
+
+  it('covers an item borrowed from a teammate who brings it', () => {
+    const borrows = (t: TripPlan) => ({ ...t, lines: t.lines.map((l) => (l.typeId === 'helmet' && l.climberId === 'c2' ? { ...l, borrowedFrom: 'c1' as const } : l)) });
+    const trip = borrows(fresh);
+    const item = climberKit(trip, typeIndex(trip, lib), 'c2').find((k) => k.need.id === 'helmet')!;
+    expect(item).toMatchObject({ borrowedFrom: 'c1', lenderLacks: false, have: 0 });
+    expect(item.add).toBeUndefined();
+    expect(kitAlerts(trip)).toEqual([]);
+    // The borrowed row isn't packed or counted by the borrower.
+    const c2 = analyze(trip, typeIndex(trip, lib)).readiness.byClimber.c2;
+    expect(c2.total).toBe(analyze(fresh, typeIndex(fresh, lib)).readiness.byClimber.c2.total - 1);
+  });
+
+  it('flags a borrowed item when the lender stops bringing it, and adding clears the borrow', () => {
+    const trip = {
+      ...fresh,
+      lines: fresh.lines.map((l) =>
+        l.typeId === 'helmet' && l.climberId === 'c2' ? { ...l, borrowedFrom: 'c1' as const } : l.typeId === 'helmet' && l.climberId === 'c1' ? { ...l, qty: 0 } : l,
+      ),
+    };
+    const c2 = climberKit(trip, typeIndex(trip, lib), 'c2').find((k) => k.need.id === 'helmet')!;
+    expect(c2).toMatchObject({ borrowedFrom: 'c1', lenderLacks: true });
+    const alert = kitAlerts(trip).find((a) => a.id === 'climber-kit:c2')!;
+    const fixed = tripOf(reducer(state(trip), { type: 'alert/fix', fix: alert.fix! }));
+    expect(fixed.lines.find((l) => l.typeId === 'helmet' && l.climberId === 'c2')).toMatchObject({ qty: 1, borrowedFrom: undefined });
+  });
+
+  it('drops old borrowed-from-outside marks', () => {
+    const old = { ...fresh, lines: fresh.lines.filter((l) => !(l.typeId === 'shoes' && l.climberId === 'c2')), kitBorrowed: { c2: ['shoes'] } };
+    const moved = migrateTrip(old);
+    expect(moved.kitBorrowed).toBeUndefined();
+    expect(kitAlerts(moved).map((a) => a.id)).toEqual(['climber-kit:c2']);
   });
 
   it('asks for a headlamp and friction hitch only on multi-pitch trips', () => {

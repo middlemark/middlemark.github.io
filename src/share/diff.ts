@@ -14,7 +14,9 @@ import { MESSAGES, type Locale } from '../i18n';
  */
 
 const EMPTY_LIBRARY: Library = { items: [], customTypes: [], crags: [] };
-const LINE_FIELDS = ['name', 'notes', 'qty', 'attrs', 'packed', 'verified', 'carrier'] as const;
+const LINE_FIELDS = ['name', 'notes', 'qty', 'attrs', 'packed', 'verified', 'carrier', 'borrowedFrom'] as const;
+/** Fields the fingerprint reads; fixed, so adding a row field doesn't refuse links from earlier versions. */
+const FINGERPRINT_FIELDS = ['name', 'notes', 'qty', 'attrs', 'packed', 'verified', 'carrier'] as const;
 type LineField = (typeof LINE_FIELDS)[number];
 type LineValues = Partial<Pick<ChecklistLine, LineField>>;
 
@@ -52,7 +54,7 @@ function groupShape(lines: ChecklistLine[]): number[] {
 }
 
 function fingerprint(base: TripPlan): string {
-  const text = JSON.stringify([base.catalogVersion, base.climbers, base.lines.map((l) => [l.typeId, l.climberId, ...LINE_FIELDS.map((k) => l[k])]), groupShape(base.lines)]);
+  const text = JSON.stringify([base.catalogVersion, base.climbers, base.lines.map((l) => [l.typeId, l.climberId, ...FINGERPRINT_FIELDS.map((k) => l[k])]), groupShape(base.lines)]);
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
   return (h >>> 0).toString(36);
@@ -79,7 +81,7 @@ function changed(line: ChecklistLine, from?: ChecklistLine): LineValues {
   return out;
 }
 
-const NEW_LINE: Pick<ChecklistLine, LineField> = { name: '', notes: '', qty: 1, attrs: {}, packed: false, verified: false, carrier: null };
+const NEW_LINE: Pick<ChecklistLine, LineField> = { borrowedFrom: undefined, name: '', notes: '', qty: 1, attrs: {}, packed: false, verified: false, carrier: null };
 
 /** The trip as changes from the starting trip in `locale`. */
 export function diffTrip(trip: TripPlan, locale: Locale): DiffTrip {

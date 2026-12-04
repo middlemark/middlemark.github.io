@@ -1,4 +1,4 @@
-import { UNIT_META, type ChecklistLine, type EquipmentType } from '../domain/types';
+import { UNIT_META, type ChecklistLine, type ClimberId, type EquipmentType } from '../domain/types';
 import { attrLabel, typeText, useT } from '../i18n';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
@@ -7,13 +7,16 @@ import { lockerListId } from './lockerListId';
 /** All editable fields of one checklist line (used inside the drawer). */
 export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; type: EquipmentType; ownerName: string }) {
   const { dispatch } = useStore();
-  const { library } = useTripView();
+  const { library, analysis } = useTripView();
   const update = (patch: Partial<ChecklistLine>) => dispatch({ type: 'line/update', id: line.id, patch });
   const m = useT();
   const E = m.editor;
   const text = typeText(type, m);
   const unit = UNIT_META[type.unit];
   const trimmed = line.name.trim();
+  // Per-person gear can be borrowed from a teammate on this trip.
+  const teammates = line.climberId ? analysis.climbers.filter((c) => c.id !== line.climberId) : [];
+  const lender = analysis.climbers.find((c) => c.id === line.borrowedFrom);
   const inLocker = library.items.some((i) => i.typeId === type.id && trimmed && i.name.trim().toLowerCase() === trimmed.toLowerCase());
 
   const onName = (name: string) => {
@@ -67,9 +70,27 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
 
       <div className="editor-checks">
         <label className="check big">
-          <input type="checkbox" checked={line.packed} disabled={line.qty <= 0} onChange={(e) => update({ packed: e.target.checked })} />
+          <input type="checkbox" checked={line.packed} disabled={line.qty <= 0 || !!lender} onChange={(e) => update({ packed: e.target.checked })} />
           {E.packed}
         </label>
+        {teammates.length > 0 && (
+          <label className="borrow-field">
+            <span>{E.borrowedFrom}</span>
+            <select
+              value={line.borrowedFrom ?? ''}
+              disabled={line.qty <= 0}
+              // Own gear is stored as absent, so links and comparisons don't see an empty value.
+              onChange={(e) => update({ borrowedFrom: (e.target.value || undefined) as ClimberId | undefined, packed: false })}
+            >
+              <option value="">{E.notBorrowed}</option>
+              {teammates.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {type.verify && (
           <label className={`check big ${type.critical && !line.verified ? 'critical' : ''}`}>
             <input type="checkbox" checked={line.verified} onChange={(e) => update({ verified: e.target.checked })} />
@@ -77,6 +98,8 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
           </label>
         )}
       </div>
+
+      {lender && <p className="borrow-note">{E.borrowedNote(lender.name)}</p>}
 
       <div className="editor-actions">
         <button

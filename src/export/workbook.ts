@@ -7,7 +7,13 @@ import { attrText, carrierText, formatAlert, typeText, type Messages } from '../
 
 /** Format-neutral spreadsheet model, rendered to .xlsx or .ods by the writers. */
 
-export type Cell = string | number | boolean | null;
+/** A clickable web link: `text` is shown, `href` opens. */
+export interface LinkCell {
+  text: string;
+  href: string;
+}
+export type Cell = string | number | boolean | null | LinkCell;
+export const isLink = (c: Cell): c is LinkCell => !!c && typeof c === 'object';
 export type RowStyle = 'title' | 'header' | 'section';
 
 export interface SheetRow {
@@ -33,6 +39,7 @@ export interface Workbook {
 }
 
 const SECTION_ORDER: SectionId[] = ['sport', 'multipitch', 'shared'];
+const link = (href: string): LinkCell => ({ text: href, href });
 
 export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages): Workbook {
   const { rows, totals, readiness, alerts, climbers } = analyze(trip, types);
@@ -45,7 +52,7 @@ export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentTy
     { cells: [trip.name], style: 'title' },
     { cells: [S.crag, trip.crag] },
     ...(trip.location?.parking
-      ? [{ cells: [S.parking, formatPoint(trip.location.parking)] }, { cells: [S.navigate, navLinks(trip.location.parking).google] }]
+      ? [{ cells: [S.parking, formatPoint(trip.location.parking)] }, { cells: [S.navigate, link(navLinks(trip.location.parking).google)] }]
       : []),
     ...(trip.location?.base ? [{ cells: [S.base, formatPoint(trip.location.base)] }, { cells: [S.baseDms, formatDms(trip.location.base)] }] : []),
     { cells: [S.date, formatDate(trip.date)] },
@@ -56,7 +63,7 @@ export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentTy
     { cells: [S.sections, SECTION_ORDER.filter((s) => trip.sections[s]).map((s) => m.sections[s].title).join(', ')] },
     ...(trip.links ?? []).flatMap((l) => {
       const href = safeUrl(l.url);
-      return href ? [{ cells: [l.label?.trim() || S.link, href] }] : [];
+      return href ? [{ cells: [l.label?.trim() || S.link, link(href)] }] : [];
     }),
     { cells: [] },
     { cells: [S.totals], style: 'section' },

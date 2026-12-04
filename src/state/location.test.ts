@@ -46,7 +46,8 @@ describe('trip location and saved crags', () => {
     const types = typeIndex(trip, lib);
     const rows = buildTripWorkbook(trip, types, en).sheets[0].rows.map((r) => r.cells);
     expect(rows).toContainEqual([en.sheet.parking, '31.82820, 35.28710']);
-    expect(rows).toContainEqual([en.sheet.navigate, 'https://www.google.com/maps/dir/?api=1&destination=31.8282,35.2871']);
+    const nav = 'https://www.google.com/maps/dir/?api=1&destination=31.8282,35.2871';
+    expect(rows).toContainEqual([en.sheet.navigate, { text: nav, href: nav }]);
     expect(rows).toContainEqual([en.sheet.baseDms, `31°50'02.4"N 35°18'05.6"E`]);
     const text = tripSummary(trip, types, en);
     expect(text).toContain(`Crag base: 31.83400, 35.30156 (31°50'02.4"N 35°18'05.6"E)`);

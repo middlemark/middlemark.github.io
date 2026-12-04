@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import { colName, xmlEscape, type Cell, type RowStyle, type Sheet, type Workbook } from './workbook';
+import { colName, isLink, xmlEscape, type Cell, type RowStyle, type Sheet, type Workbook } from './workbook';
 
 /** Minimal OpenDocument Spreadsheet (.ods) writer: styled header, column widths, frozen rows, filters. */
 
@@ -11,6 +11,7 @@ const NS = [
   'xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0"',
   'xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"',
   'xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"',
+  'xmlns:xlink="http://www.w3.org/1999/xlink"',
 ].join(' ');
 
 const CELL_STYLE: Record<RowStyle, string> = { header: 'ceHeader', title: 'ceTitle', section: 'ceSection' };
@@ -30,6 +31,8 @@ function cellXml(value: Cell, style?: RowStyle): string {
   const s = style ? ` table:style-name="${CELL_STYLE[style]}"` : '';
   if (value === null || value === '') return `<table:table-cell${s}/>`;
   if (typeof value === 'number') return `<table:table-cell${s} office:value-type="float" office:value="${value}"><text:p>${value}</text:p></table:table-cell>`;
+  if (isLink(value))
+    return `<table:table-cell${s} office:value-type="string"><text:p><text:a xlink:type="simple" xlink:href="${xmlEscape(value.href)}">${xmlEscape(value.text)}</text:a></text:p></table:table-cell>`;
   if (typeof value === 'boolean')
     return `<table:table-cell${s} office:value-type="boolean" office:boolean-value="${value}"><text:p>${value ? 'TRUE' : 'FALSE'}</text:p></table:table-cell>`;
   return `<table:table-cell${s} office:value-type="string"><text:p>${xmlEscape(value)}</text:p></table:table-cell>`;

@@ -1,8 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { COMMUNITY } from '../config';
 import { loadCommunityCrags } from '../crags/community';
-import { cragFileName, mergeCrags, parseCragFile } from '../crags/format';
-import { downloadCrags, maintainerEmail, pullRequestLink, shareCrags } from '../crags/share';
+import { mergeCrags, parseCragFile } from '../crags/format';
 import type { CragRecord, GeoPoint } from '../domain/types';
 import { uid } from '../engine/allocation';
 import { formatPoint, parseLocation } from '../geo/parse';
@@ -11,7 +9,7 @@ import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { useUI } from '../state/uiContext';
 import type { PointKind } from './LocationMap';
-import { Menu } from './Menu';
+import { CragShareMenu } from './CragShareMenu';
 
 const LocationMap = lazy(() => import('./LocationMap'));
 
@@ -64,41 +62,6 @@ export function CragManager({ onUse }: { onUse: () => void }) {
     if (fileRef.current) fileRef.current.value = '';
   };
 
-  /** Community submissions never include crags marked private. */
-  const submittable = () => {
-    const list = chosen.filter((c) => !c.private);
-    if (!list.length) {
-      toast(C.allPrivate);
-      return null;
-    }
-    if (list.length < chosen.length) toast(C.privateLeftOut(chosen.length - list.length));
-    return list;
-  };
-
-  const email = () => {
-    const list = submittable();
-    if (!list) return;
-    const { href, attachNeeded } = maintainerEmail(list, { subject: C.emailSubject(list.length), intro: C.emailIntro, attach: C.emailAttach });
-    if (attachNeeded) {
-      downloadCrags(list);
-      toast(C.attachToast(cragFileName(list)));
-    }
-    window.location.assign(href);
-  };
-
-  const pullRequest = () => {
-    const list = submittable();
-    if (!list) return;
-    const link = pullRequestLink(list);
-    if (!link) return;
-    if (link.upload) {
-      downloadCrags(list);
-      toast(C.uploadToast);
-    }
-    window.open(link.href, '_blank', 'noopener');
-  };
-
-  const canSubmit = !!(COMMUNITY.maintainerEmail || COMMUNITY.repoUrl);
 
   return (
     <div className="crag-manager">
@@ -110,46 +73,7 @@ export function CragManager({ onUse }: { onUse: () => void }) {
         <button onClick={() => fileRef.current?.click()}>{C.importFile}</button>
         <input ref={fileRef} type="file" accept=".geojson,.json,application/geo+json,application/json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
         <span className="crag-selected">{chosen.length > 0 && C.selected(chosen.length)}</span>
-        <Menu label={C.share} trigger={C.share} triggerClass={chosen.length ? '' : 'muted'} align="right">
-          {(close) =>
-            chosen.length ? (
-              <>
-                <span className="menu-label">{C.friends}</span>
-                <button
-                  role="menuitem"
-                  onClick={async () => {
-                    close();
-                    const r = await shareCrags(chosen, C.emailSubject(chosen.length));
-                    if (r !== 'cancelled') toast(r === 'shared' ? C.shared : C.downloaded);
-                  }}
-                >
-                  <b>{C.sendFriends}</b>
-                  <small>{C.sendFriendsHint}</small>
-                </button>
-                <button role="menuitem" onClick={() => (close(), downloadCrags(chosen), toast(C.downloaded))}>
-                  <b>{C.download}</b>
-                  <small>{C.downloadHint}</small>
-                </button>
-                <span className="menu-label">{C.community}</span>
-                {COMMUNITY.maintainerEmail && (
-                  <button role="menuitem" onClick={() => (close(), email())}>
-                    <b>{C.email}</b>
-                    <small>{C.emailHint}</small>
-                  </button>
-                )}
-                {COMMUNITY.repoUrl && (
-                  <button role="menuitem" onClick={() => (close(), pullRequest())}>
-                    <b>{C.pullRequest}</b>
-                    <small>{C.pullRequestHint}</small>
-                  </button>
-                )}
-                {!canSubmit && <p className="menu-note">{C.notSetUp}</p>}
-              </>
-            ) : (
-              <p className="menu-note">{C.selectFirst}</p>
-            )
-          }
-        </Menu>
+        <CragShareMenu getCrags={() => chosen} empty={chosen.length ? undefined : C.selectFirst} />
       </div>
 
       {!saved.length && <p className="empty">{m.locker.noCrags}</p>}

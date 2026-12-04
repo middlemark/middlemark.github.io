@@ -40,6 +40,9 @@ const pinIcon = (kind: PointKind) =>
     popupAnchor: [0, -14],
   });
 
+/** How long the topo map may take to show its first tile before the street map replaces it. */
+const TOPO_TIMEOUT_MS = 8000;
+
 /** Spots closer than this zoom cover too much ground for one Overpass query. */
 const MIN_SEARCH_ZOOM = 11;
 
@@ -103,7 +106,22 @@ export default function LocationMap({ parking, base, picking, onPick, onSpot, fo
     tiles.current?.remove();
     // OSM's tile servers refuse requests without a Referer (tile usage policy), and some
     // browsers and privacy extensions drop it for cross-site images. Ask for it explicitly.
-    tiles.current = L.tileLayer(LAYERS[layer].url, { ...LAYERS[layer].options, referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(instance);
+    const t = L.tileLayer(LAYERS[layer].url, { ...LAYERS[layer].options, referrerPolicy: 'strict-origin-when-cross-origin' });
+    tiles.current = t.addTo(instance);
+    if (layer !== 'topo') return;
+    // OpenTopoMap is run by volunteers and sometimes stops answering, leaving the map grey.
+    // If no tile arrives in time (or several fail), fall back to the street map and say why.
+    let loaded = false;
+    let failed = 0;
+    const fallBack = () => {
+      if (loaded || tiles.current !== t) return;
+      setStatus(live.current.m.location.topoDown);
+      setLayer('map');
+    };
+    t.on('tileload', () => (loaded = true));
+    t.on('tileerror', () => ++failed >= 4 && fallBack());
+    const timer = window.setTimeout(fallBack, TOPO_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
   }, [layer]);
 
   // Keep the two pins in sync with the trip.

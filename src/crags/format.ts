@@ -154,7 +154,8 @@ export function mergeCrags(existing: CragRecord[], incoming: CragRecord[]) {
       added += 1;
     } else if (sameContent(mine, c)) unchanged += 1;
     else if ((c.updatedAt ?? 0) > (mine.updatedAt ?? 0)) {
-      byId.set(c.id, c);
+      // Archiving is local: an update from someone else doesn't bring the crag back.
+      byId.set(c.id, mine.archived ? { ...c, archived: true } : c);
       updated += 1;
     } else kept += 1;
   }

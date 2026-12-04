@@ -134,6 +134,8 @@ export interface CragRecord {
   private?: boolean;
   /** Last edit (ms since epoch); the newer copy wins when files are merged. */
   updatedAt?: number;
+  /** Hidden from lists and search on this device. Never shared. */
+  archived?: boolean;
 }
 
 export interface TripPlan {

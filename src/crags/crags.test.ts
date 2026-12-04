@@ -78,6 +78,15 @@ describe('crag files', () => {
     expect(r2.crags.find((c) => c.id === einPrat.id)!.notes).toBe('Updated');
   });
 
+  it('keeps archiving local: never shared, and an update does not unarchive', () => {
+    const archived = { ...einPrat, archived: true };
+    expect(cragsToFile([archived])).toBe(cragsToFile([einPrat]));
+    const update = { ...einPrat, notes: 'New', updatedAt: einPrat.updatedAt! + 1 };
+    const r = mergeCrags([archived], [update]);
+    expect(r.updated).toBe(1);
+    expect(r.crags[0]).toMatchObject({ notes: 'New', archived: true });
+  });
+
   it('names files after the crag', () => {
     const day = new Date('2026-12-03T10:00:00Z');
     expect(cragFileName([einPrat], day)).toBe('ein-prat-2026-12-03.geojson');

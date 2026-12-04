@@ -325,6 +325,7 @@ export const en = {
 
   matrix: {
     teamGear: 'Team gear · who carries it',
+    duplicateRow: (label: string) => `Duplicate ${label}`,
     addItem: '+ Add item or type',
     notListed: 'not listed',
     states: {

@@ -324,6 +324,7 @@ export const he: Messages = {
 
   matrix: {
     teamGear: 'ציוד צוות · מי סוחב',
+    duplicateRow: (label) => `שכפול ${label}`,
     addItem: '+ הוספת פריט או סוג',
     notListed: 'לא ברשימה',
     states: {

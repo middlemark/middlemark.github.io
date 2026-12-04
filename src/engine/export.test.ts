@@ -20,6 +20,14 @@ describe('spreadsheet export', () => {
     expect(checklist.rows.some((r) => r.cells[4] === 'Dynamic Single Rope')).toBe(true);
   });
 
+  it('lists the trip’s web links on the trip sheet, and only those', () => {
+    const links = [{ label: 'Topo', url: 'https://example.com/topo' }, { url: 'example.com/weather' }, { label: 'Bad', url: 'javascript:alert(1)' }];
+    const rows = buildTripWorkbook({ ...trip, links }, typeIndex(trip, lib), en).sheets[0].rows.map((r) => r.cells);
+    expect(rows).toContainEqual(['Topo', 'https://example.com/topo']);
+    expect(rows).toContainEqual(['Link', 'https://example.com/weather']);
+    expect(rows.flat()).not.toContain('Bad');
+  });
+
   it('writes a valid xlsx package', () => {
     const files = unzipSync(writeXlsx(wb));
     expect(Object.keys(files)).toEqual(expect.arrayContaining(['[Content_Types].xml', 'xl/workbook.xml', 'xl/worksheets/sheet2.xml']));

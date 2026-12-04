@@ -559,6 +559,7 @@ export const en = {
     base: 'Crag base (lat, lng)',
     baseDms: 'Crag base (DMS)',
     navigate: 'Navigate to parking',
+    link: 'Link',
     readiness: 'Team readiness (%)',
     climber: 'Climber',
     role: 'Role',

@@ -556,6 +556,7 @@ export const he: Messages = {
     base: 'בסיס הקיר (רוחב, אורך)',
     baseDms: 'בסיס הקיר (מעלות-דקות-שניות)',
     navigate: 'ניווט לחניה',
+    link: 'קישור',
     readiness: 'מוכנות הצוות (%)',
     climber: 'מטפס/ת',
     role: 'תפקיד',

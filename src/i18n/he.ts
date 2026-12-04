@@ -331,6 +331,8 @@ export const he: Messages = {
   },
 
   matrix: {
+    personalGear: 'ציוד אישי · לכל מטפס/ת משלו',
+    perHead: (qty) => `${qty} לאדם`,
     teamGear: 'ציוד צוות · מי סוחב',
     duplicateRow: (label) => `שכפול ${label}`,
     addItem: '+ הוספת פריט או סוג',

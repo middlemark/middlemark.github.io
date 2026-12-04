@@ -38,6 +38,7 @@ export function GearMatrix({ section, domain }: { section: SectionId; domain: Su
           ))}
       </div>
 
+      {personal.length > 0 && <div className="matrix-sub">{m.matrix.personalGear}</div>}
       {personal.map((g) => (
         <PersonalRow key={g.id} group={g} climbers={climbers} />
       ))}
@@ -115,7 +116,7 @@ function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] })
 
   return (
     <div className={`matrix-row ${allSkipped ? 'skipped' : ''}`}>
-      <RowLabel group={group} name={name || undefined} qty={qty !== undefined && qty > 0 ? qtyText(qty, group.type, m) : undefined} />
+      <RowLabel group={group} name={name || undefined} qty={qty !== undefined && qty > 0 ? m.matrix.perHead(qtyText(qty, group.type, m)) : undefined} />
       {climbers.map((c) => {
         const r = byClimber.get(c.id);
         if (!r) return <span className="cell none" key={c.id} aria-label={`${c.name}: ${m.matrix.notListed}`}>·</span>;

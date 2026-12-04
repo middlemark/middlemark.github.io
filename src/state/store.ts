@@ -236,7 +236,7 @@ export function reducer(state: State, action: Action): State {
       return updateTrip(state, (t) => ({
         ...t,
         crag: crag.name,
-        location: { parking: crag.parking, base: crag.base, source: crag.source },
+        location: { parking: crag.parking, base: crag.base, source: crag.source, cragId: crag.id },
         maxRappelM: crag.maxRappelM ?? t.maxRappelM,
       }));
     }

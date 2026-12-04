@@ -106,6 +106,8 @@ export interface TripLocation {
   base?: GeoPoint;
   /** Where the location came from, e.g. 'OpenBeta', 'OpenStreetMap', 'GPX'. */
   source?: string;
+  /** The saved or community crag it was opened from; sharing the location updates that crag. */
+  cragId?: string;
 }
 
 /**

@@ -27,7 +27,7 @@ describe('trip location and saved crags', () => {
     s = reducer(s, { type: 'trip/useCrag', crag: s.library.crags[0] });
     const t = activeTrip(s)!;
     expect(t.crag).toBe('ein prat');
-    expect(t.location).toEqual({ parking, base, source: 'OpenBeta' });
+    expect(t.location).toEqual({ parking, base, source: 'OpenBeta', cragId: s.library.crags[0].id });
     expect(t.maxRappelM).toBe(35);
 
     s = reducer(s, { type: 'crag/remove', id: s.library.crags[0].id });

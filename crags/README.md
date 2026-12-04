@@ -67,7 +67,24 @@ Only submit points you or your friends recorded yourselves. Don't copy coordinat
 descriptions from guidebooks, 27 Crags, theCrag, Mountain Project or club websites;
 they are copyrighted.
 
-## Private crags
+## Merging submissions (maintainer)
+
+Put the submitted file in this folder (or anywhere) and run:
+
+```sh
+npm run crags:merge -- crags/mearat-kabara-2026-12-03.geojson --dry-run   # preview
+npm run crags:merge -- crags/mearat-kabara-2026-12-03.geojson --into il   # merge
+```
+
+- Each crag goes to `<country>.geojson` from its `country` field. Crags without one need
+  `--into <country>` and get that country.
+- Crags are matched by `id`: a known id updates the crag, a new id adds it.
+- Private crags are refused.
+- The submitted file is deleted after merging (`--keep` keeps it).
+- Run `npm test` afterwards: it checks every file and fails on duplicate ids, so a
+  submission left next to the country file is caught.
+
+
 
 Crags never leave your device unless you share them. To share with friends only, use
 **Share… → Send to friends**: the file goes directly to them (WhatsApp, Signal, email…)

@@ -246,6 +246,12 @@ details:not([open]) > summary .chev::after { content: '▸'; }
 .matrix-climbing h3::before { background: var(--rope); }
 .matrix-outdoor h3 { color: var(--moss); }
 .matrix-outdoor h3::before { background: var(--moss); }
+/* Item buttons take their section's color, so they read as buttons that belong to it. */
+.matrix-climbing { --tone: var(--rope); }
+.matrix-outdoor { --tone: var(--moss); }
+.matrix .row-label { border-color: color-mix(in srgb, var(--tone, var(--rule)) 55%, transparent); background: color-mix(in srgb, var(--tone, var(--card)) 6%, var(--card)); }
+.matrix .row-label:hover { border-color: var(--tone, var(--rule)); background: color-mix(in srgb, var(--tone, var(--card)) 14%, var(--card)); }
+.matrix .row-label .row-open { color: var(--tone, var(--ink-3)); }
 .col-head { display: grid; justify-items: center; gap: 2px; font-size: 12px; font-weight: 600; color: var(--ink-2); min-width: 0; }
 .col-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .matrix + .matrix { border-top: 1px solid var(--rule-2); }

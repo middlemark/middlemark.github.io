@@ -4,6 +4,8 @@ import { BUILTIN_BY_ID } from '../domain/catalog';
 import type { ChecklistLine, Library, TripPlan } from '../domain/types';
 import { uid } from '../engine/allocation';
 import { tripFromFile } from '../persistence/storage';
+import type { Locale } from '../i18n';
+import { applyDiff, diffTrip, sameTrip, type DiffTrip } from './diff';
 
 /**
  * Trip links carry the whole trip in the part after '#'. Browsers never send that part to a
@@ -47,14 +49,15 @@ function appUrl(): string {
 /**
  * Links must stay under ~4000 characters for Telegram. Random ids are most of a trip's size and
  * don't compress, so a link leaves out what the receiver recreates: row ids (new ones are made),
- * group ids (numbered instead), the trip's id and timestamps, and row fields left at defaults.
+ * group ids (numbered instead) and row fields left at defaults. The trip's id stays, so the
+ * receiver can update their copy.
  */
 const LINE_DEFAULTS = { name: '', notes: '', qty: 1, packed: false, verified: false, carrier: null } as const;
 type PackedLine = Partial<Omit<ChecklistLine, 'id' | 'groupId'>> & { g: number; t: string; c?: string };
 interface PackedTrip {
   format: 'middlemark-trip';
   version: 2;
-  trip: Omit<TripPlan, 'id' | 'lines' | 'createdAt' | 'updatedAt'> & { lines: PackedLine[] };
+  trip: Omit<TripPlan, 'lines' | 'createdAt'> & { lines: PackedLine[] };
 }
 
 export function packTrip(trip: TripPlan): PackedTrip {
@@ -67,7 +70,7 @@ export function packTrip(trip: TripPlan): PackedTrip {
     if (Object.keys(l.attrs).length) out.attrs = l.attrs;
     return out;
   });
-  const { id: _id, createdAt: _created, updatedAt: _updated, lines: _lines, ...rest } = trip;
+  const { createdAt: _created, lines: _lines, ...rest } = trip;
   return { format: 'middlemark-trip', version: 2, trip: { ...rest, lines } };
 }
 
@@ -79,11 +82,26 @@ export function unpackTrip(data: PackedTrip): TripPlan {
     const { g, t, c, ...rest } = p;
     return { ...LINE_DEFAULTS, attrs: {}, ...rest, id: uid('l_'), groupId: groups.get(g)!, typeId: t, climberId: (c ?? null) as ChecklistLine['climberId'] };
   });
-  return { ...data.trip, id: uid('t_'), lines, createdAt: now, updatedAt: now } as TripPlan;
+  // Links made before ids were kept have none: those open as a new trip.
+  return { id: uid('t_'), updatedAt: now, ...(data.trip as unknown as Partial<TripPlan>), lines, createdAt: now } as TripPlan;
 }
 
-export function tripLink(trip: TripPlan, library: Library, base = appUrl()): string {
-  const packed = toBase64Url(deflateSync(strToU8(JSON.stringify(packTrip(tripForSharing(trip, library)))), { level: 9 }));
+/**
+ * The shortest link that rebuilds the trip exactly: changes from a fresh trip when that
+ * round-trips, otherwise every row (still without ids).
+ */
+function linkPayload(trip: TripPlan, locale: Locale): object {
+  try {
+    const diff = diffTrip(trip, locale);
+    if (sameTrip(applyDiff(diff), trip)) return diff;
+  } catch {
+    // Fall through to the full rows.
+  }
+  return packTrip(trip);
+}
+
+export function tripLink(trip: TripPlan, library: Library, locale: Locale, base = appUrl()): string {
+  const packed = toBase64Url(deflateSync(strToU8(JSON.stringify(linkPayload(tripForSharing(trip, library), locale))), { level: 9 }));
   return `${base.replace(/#.*$/, '')}#${KEY}=${packed}`;
 }
 
@@ -98,6 +116,10 @@ export function tripFromHash(hash: string): TripPlan | null {
   if (bytes.length > MAX_JSON) throw new Error('Trip link too large');
   const text = strFromU8(bytes);
   const data = JSON.parse(text) as { format?: string; version?: number; trip?: { lines?: unknown } };
+  if (data.format === 'middlemark-trip' && data.version === 3) {
+    if (!Array.isArray((data as unknown as DiffTrip).lines)) throw new Error('Not a Middlemark trip link');
+    return applyDiff(data as unknown as DiffTrip);
+  }
   if (data.format === 'middlemark-trip' && data.version === 2) {
     if (!data.trip || !Array.isArray(data.trip.lines)) throw new Error('Not a Middlemark trip link');
     return unpackTrip(data as PackedTrip);

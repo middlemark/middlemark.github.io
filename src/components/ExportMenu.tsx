@@ -2,7 +2,7 @@ import { download } from '../export/download';
 import { tripSummary } from '../export/summary';
 import { tripToFile } from '../persistence/storage';
 import { LONG_LINK, tripForSharing, tripLink } from '../share/link';
-import { useT } from '../i18n';
+import { useI18n } from '../i18n';
 import { useTripView } from '../state/tripContext';
 import { useUI } from '../state/uiContext';
 import { Menu } from './Menu';
@@ -19,7 +19,7 @@ const MIME: Record<Format, string> = {
 export function ExportMenu() {
   const { trip, types, library } = useTripView();
   const { toast } = useUI();
-  const m = useT();
+  const { m, locale } = useI18n();
   const E = m.export;
 
   const spreadsheet = async (format: Format) => {
@@ -46,7 +46,7 @@ export function ExportMenu() {
 
   /** The trip as a link, for Telegram, Signal, WhatsApp or email: the share sheet on phones, the clipboard elsewhere. */
   const shareLink = async () => {
-    const url = tripLink(trip, library);
+    const url = tripLink(trip, library, locale);
     if (url.length > LONG_LINK) toast(E.longLink);
     try {
       if (navigator.share) await navigator.share({ title: trip.name, text: E.linkText(trip.name), url });

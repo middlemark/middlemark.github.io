@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { EquipmentType, Library } from '../domain/types';
-import { deflateSync, strToU8 } from 'fflate';
+import type { EquipmentType, Library, TripPlan } from '../domain/types';
+import { MESSAGES } from '../i18n';
+import { reducer, type State } from '../state/store';
+import { comparable, diffTrip, OtherVersionError } from './diff';
+import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import { createTrip, setPartySize } from '../engine/allocation';
 import { tripToFile } from '../persistence/storage';
-import { tripFromHash, tripLink } from './link';
+import { tripForSharing, tripFromHash, tripLink } from './link';
 
 const custom = { id: 'ct_bolt', name: 'Bolt kit', unit: 'count', section: 'shared', perClimber: false } as unknown as EquipmentType;
 const lib: Library = { items: [], customTypes: [custom], crags: [] };
@@ -18,7 +21,7 @@ describe('trip links', () => {
   trip.lines = [...trip.lines, { ...trip.lines[0], id: 'l_bolt', typeId: custom.id, name: 'Bolt kit' }];
 
   it('round-trips a trip through the hash, with its custom gear types', () => {
-    const url = tripLink(trip, lib, 'https://middlemark.github.io/');
+    const url = tripLink(trip, lib, 'he', 'https://middlemark.github.io/');
     expect(url.startsWith('https://middlemark.github.io/#trip=')).toBe(true);
     expect(url.split('#trip=')[1]).toMatch(/^[A-Za-z0-9_-]+$/);
     const back = tripFromHash(new URL(url).hash)!;
@@ -30,17 +33,18 @@ describe('trip links', () => {
 
   it('stays under Telegram’s limit for a full three-person trip', () => {
     const three = setPartySize(createTrip(lib), 3);
-    expect(tripLink(three, lib, 'https://middlemark.github.io/').length).toBeLessThan(2500);
+    expect(tripLink(three, lib, 'he', 'https://middlemark.github.io/').length).toBeLessThan(2500);
   });
 
-  it('keeps every row’s values and grouping, with new ids', () => {
+  it('keeps every row’s values and grouping, and the trip’s id', () => {
     const edited = { ...trip, lines: trip.lines.map((l, i) => (i === 3 ? { ...l, qty: 4, notes: 'Orange', packed: true, attrs: { length: '60' } } : l)) };
-    const back = tripFromHash(new URL(tripLink(edited, lib, 'https://x/')).hash)!;
+    const back = tripFromHash(new URL(tripLink(edited, lib, 'he', 'https://x/')).hash)!;
     const strip = (t: typeof trip) => t.lines.map(({ id: _id, groupId: _g, ...rest }) => rest);
     expect(strip(back)).toEqual(strip(edited));
     const groupsOf = (t: typeof trip) => t.lines.map((l) => t.lines.findIndex((x) => x.groupId === l.groupId));
     expect(groupsOf(back)).toEqual(groupsOf(edited));
-    expect(back.id).not.toBe(edited.id);
+    expect(back.id).toBe(edited.id);
+    expect(back.updatedAt).toBe(edited.updatedAt);
     expect(back.lines[0].id).not.toBe(edited.lines[0].id);
   });
 

@@ -1,3 +1,4 @@
+import { formatDate } from '../i18n/date';
 import { useState } from 'react';
 import type { CragRecord } from '../domain/types';
 import { formatPoint } from '../geo/parse';
@@ -74,7 +75,7 @@ function CragList({ crags, onOpen, manage }: { crags: CragRecord[]; onOpen: (cra
                 {otherNames(c, locale).length > 0 && <span className="alt"> · {otherNames(c, locale).join(' · ')}</span>}
               </b>
               <small>
-                {[c.verified ? C.verifiedOn(c.verified) : C.unverified, c.private ? `🔒 ${C.private}` : ''].filter(Boolean).join(' · ')}
+                {[c.verified ? C.verifiedOn(formatDate(c.verified)) : C.unverified, c.private ? `🔒 ${C.private}` : ''].filter(Boolean).join(' · ')}
                 {at && (
                   <>
                     {' · '}

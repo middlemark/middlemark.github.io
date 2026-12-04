@@ -1,3 +1,4 @@
+import { formatDate } from '../i18n/date';
 import type { ChecklistLine, EquipmentType, SectionId, SubDomain, TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
 import { formatDms, formatPoint, navLinks } from '../geo/parse';
@@ -10,7 +11,7 @@ export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>, m
   out.push(`⛰ ${trip.name}${trip.crag ? ` — ${trip.crag}` : ''}`);
   out.push(
     [
-      trip.date,
+      formatDate(trip.date),
       `${m.summary.climbers(trip.partySize)} (${climbers.map((c) => `${c.name}${c.role === 'leader' ? ' ★' : ''}`).join(', ')})`,
       m.trip.hours(trip.durationHours),
       m.bolting[trip.bolting],

@@ -1,3 +1,4 @@
+import { formatDate } from '../i18n/date';
 import { MiddlemarkSpinner } from './MiddlemarkLogo';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { loadCommunityCrags } from '../crags/community';
@@ -173,7 +174,7 @@ function CragRow({ crag: c, checked, onCheck, children }: { crag: CragRecord; ch
         <small>
           {c.country && <span className="tag">{c.country}</span>}
           {c.private && <span className="tag tag-private">🔒 {C.private}</span>}
-          <span className={`tag ${c.verified ? 'tag-ok' : ''}`}>{c.verified ? C.verifiedOn(c.verified) : C.unverified}</span>
+          <span className={`tag ${c.verified ? 'tag-ok' : ''}`}>{c.verified ? C.verifiedOn(formatDate(c.verified)) : C.unverified}</span>
           {at && <bdi dir="ltr">{formatPoint(at)}</bdi>}
         </small>
       </div>

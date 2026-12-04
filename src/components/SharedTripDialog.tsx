@@ -1,3 +1,4 @@
+import { formatDate } from '../i18n/date';
 import { useEffect, useRef, useState } from 'react';
 import type { TripPlan } from '../domain/types';
 import { useT } from '../i18n';
@@ -83,7 +84,7 @@ export function SharedTripDialog() {
       </header>
       <div className="shared-card">
         <b>{shared.name}</b>
-        <small>{H.sharedMeta(shared.date, shared.crag, shared.partySize)}</small>
+        <small>{H.sharedMeta(formatDate(shared.date), shared.crag, shared.partySize)}</small>
       </div>
       <p className="locker-intro">{mine ? H.sharedUpdateIntro : H.sharedIntro}</p>
       {mineIsNewer && <p className="shared-warning">{H.sharedMineNewer}</p>}

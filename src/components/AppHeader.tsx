@@ -1,3 +1,4 @@
+import { formatDate } from '../i18n/date';
 import { useRef } from 'react';
 import { LOCALES, useI18n } from '../i18n';
 import { tripFromFile } from '../persistence/storage';
@@ -47,7 +48,7 @@ export function AppHeader() {
           {state.trips.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
-              {t.date ? ` · ${t.date}` : ''}
+              {t.date ? ` · ${formatDate(t.date)}` : ''}
             </option>
           ))}
         </select>

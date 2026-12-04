@@ -1,3 +1,4 @@
+import { formatDate } from '../i18n/date';
 import type { SectionId, SubDomain } from '../domain/types';
 import { attrText, carrierText, formatAlert, qtyText, typeText, useI18n } from '../i18n';
 import { formatDms, formatPoint } from '../geo/parse';
@@ -19,7 +20,7 @@ export function PrintSheet() {
       <header>
         <h1>{trip.name}</h1>
         <p>
-          {[trip.crag, trip.date, m.trip.hours(trip.durationHours), m.bolting[trip.bolting], trip.maxRappelM ? P.maxRappel(trip.maxRappelM) : '']
+          {[trip.crag, formatDate(trip.date), m.trip.hours(trip.durationHours), m.bolting[trip.bolting], trip.maxRappelM ? P.maxRappel(trip.maxRappelM) : '']
             .filter(Boolean)
             .join(' · ')}
         </p>

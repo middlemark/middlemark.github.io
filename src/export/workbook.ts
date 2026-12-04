@@ -1,3 +1,4 @@
+import { formatDate } from '../i18n/date';
 import type { EquipmentType, SectionId, TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
 import { formatDms, formatPoint, navLinks } from '../geo/parse';
@@ -46,7 +47,7 @@ export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentTy
       ? [{ cells: [S.parking, formatPoint(trip.location.parking)] }, { cells: [S.navigate, navLinks(trip.location.parking).google] }]
       : []),
     ...(trip.location?.base ? [{ cells: [S.base, formatPoint(trip.location.base)] }, { cells: [S.baseDms, formatDms(trip.location.base)] }] : []),
-    { cells: [S.date, trip.date] },
+    { cells: [S.date, formatDate(trip.date)] },
     { cells: [S.duration, trip.durationHours] },
     { cells: [S.party, trip.partySize] },
     { cells: [S.maxRappel, trip.maxRappelM] },

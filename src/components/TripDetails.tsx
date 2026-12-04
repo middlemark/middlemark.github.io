@@ -1,3 +1,4 @@
+import { formatDate } from '../i18n/date';
 import type { BoltingStyle, PartySize, Role } from '../domain/types';
 import { useStore, type TripMeta } from '../state/store';
 import { useT } from '../i18n';
@@ -13,7 +14,7 @@ export function TripDetails() {
   const T = m.trip;
   const meta = (patch: TripMeta) => dispatch({ type: 'trip/meta', patch });
   const n = (v: string) => Math.max(0, parseFloat(v) || 0);
-  const summary = [trip.crag || T.noCrag, trip.date, T.climbers(trip.partySize), T.hours(trip.durationHours)].join(' · ');
+  const summary = [trip.crag || T.noCrag, formatDate(trip.date), T.climbers(trip.partySize), T.hours(trip.durationHours)].join(' · ');
 
   return (
     <details className="card trip-details" open>

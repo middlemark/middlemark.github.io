@@ -1,3 +1,4 @@
+import { formatDate } from '../i18n/date';
 import { download } from '../export/download';
 import { tripSummary } from '../export/summary';
 import { tripToFile } from '../persistence/storage';
@@ -44,11 +45,9 @@ export function ExportMenu() {
     }
   };
 
-  /** The message above the link preview: trip name, a readable date and the crag. */
+  /** The message above the link preview: trip name, date and crag. */
   const message = () => {
-    const day = new Date(`${trip.date}T12:00:00`);
-    const when = Number.isNaN(day.getTime()) ? trip.date : day.toLocaleDateString(m.numberLocale, { weekday: 'long', day: 'numeric', month: 'long' });
-    return E.linkText(trip.name, when, trip.crag.trim());
+    return E.linkText(trip.name, formatDate(trip.date), trip.crag.trim());
   };
 
   /** The trip as a link, for Telegram, Signal, WhatsApp or email: the share sheet on phones, the clipboard elsewhere. */

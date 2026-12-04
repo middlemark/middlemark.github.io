@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formatDate } from './date';
 import { BUILTIN_TYPES } from '../domain/catalog';
 import { createTrip, typeIndex } from '../engine/allocation';
 import { analyze } from '../engine/rules';
@@ -62,5 +63,13 @@ describe('relocalizeTrip', () => {
     expect(back.lines.find((l) => l.id === hms.id)!.name).toBe('HMS belay locker');
     expect(back.name).toBe('New trip');
     expect(relocalizeTrip(back, 'en')).toBe(back);
+  });
+});
+
+describe('dates', () => {
+  it('shows dates as dd/mm/yyyy in every language', () => {
+    expect(formatDate('2026-12-05')).toBe('05/12/2026');
+    expect(formatDate('')).toBe('');
+    expect(formatDate('soon')).toBe('soon');
   });
 });

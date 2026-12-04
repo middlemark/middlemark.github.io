@@ -1,3 +1,4 @@
+import { safeUrl } from '../domain/links';
 import { formatDate } from '../i18n/date';
 import type { SectionId, SubDomain } from '../domain/types';
 import { attrText, carrierText, formatAlert, qtyText, typeText, useI18n } from '../i18n';
@@ -12,6 +13,10 @@ export function PrintSheet() {
   const { trip, types, analysis, filter } = useTripView();
   const { m } = useI18n();
   const P = m.print;
+  const links = (trip.links ?? []).flatMap((l) => {
+    const href = safeUrl(l.url);
+    return href ? [{ label: l.label?.trim(), href }] : [];
+  });
   const { rows, totals, alerts, climbers, readiness } = analysis;
   const domains = DOMAINS.filter((d) => filter === 'all' || filter === d);
 
@@ -41,6 +46,16 @@ export function PrintSheet() {
                 <b>{P.rescue}:</b> <bdi dir="ltr">{formatDms(trip.location.base)} · {formatPoint(trip.location.base)}</bdi>
               </span>
             )}
+          </p>
+        )}
+        {links.length > 0 && (
+          <p className="print-location">
+            {links.map(({ label, href }) => (
+              <span key={href}>
+                🔗 {label && `${label}: `}
+                <bdi dir="ltr">{href}</bdi>
+              </span>
+            ))}
           </p>
         )}
       </header>

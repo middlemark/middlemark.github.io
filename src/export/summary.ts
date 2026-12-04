@@ -1,3 +1,4 @@
+import { safeUrl } from '../domain/links';
 import { formatDate } from '../i18n/date';
 import type { ChecklistLine, EquipmentType, SectionId, SubDomain, TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
@@ -24,6 +25,10 @@ export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>, m
   const { parking, base } = trip.location ?? {};
   if (parking) out.push(`🅿 ${m.summary.parking}: ${navLinks(parking).google}`);
   if (base) out.push(`▲ ${m.summary.base}: ${formatPoint(base)} (${formatDms(base)}) ${navLinks(base).google}`);
+  for (const link of trip.links ?? []) {
+    const href = safeUrl(link.url);
+    if (href) out.push(`🔗 ${link.label?.trim() ? `${link.label.trim()}: ` : ''}${href}`);
+  }
   if (alerts.length) {
     out.push('', m.summary.alerts);
     for (const a of alerts) {

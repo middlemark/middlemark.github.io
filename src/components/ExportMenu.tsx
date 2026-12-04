@@ -65,8 +65,21 @@ export function ExportMenu() {
     }
   };
 
+  /** The complete trip as a file: always opens, whatever version made it. */
+  const shareFile = async () => {
+    const name = `${slug(trip.name)}.middlemark.json`;
+    const text = tripToFile(tripForSharing(trip, library));
+    const file = new File([text], name, { type: 'application/json' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: trip.name });
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') return;
+    }
+    download(name, text, 'application/json');
+  };
+
   const telegram = () => {
-    const url = tripLink(trip, library);
+    const url = tripLink(trip, library, locale);
     const href = `https://t.me/share/url?${new URLSearchParams({ url, text: E.linkText(trip.name) })}`;
     window.open(href, '_blank', 'noopener');
   };
@@ -106,7 +119,7 @@ export function ExportMenu() {
               <b>{E.summary}</b>
               <small>{E.summaryHint}</small>
             </button>
-            <button role="menuitem" onClick={() => (close(), download(`${slug(trip.name)}.middlemark.json`, tripToFile(tripForSharing(trip, library)), 'application/json'))}>
+            <button role="menuitem" onClick={() => (close(), shareFile())}>
               <b>{E.tripFile}</b>
               <small>{E.tripFileHint}</small>
             </button>

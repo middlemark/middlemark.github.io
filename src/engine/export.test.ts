@@ -23,9 +23,9 @@ describe('spreadsheet export', () => {
   it('lists the trip’s web links on the trip sheet, and only those', () => {
     const links = [{ label: 'Topo', url: 'https://example.com/topo' }, { url: 'example.com/weather' }, { label: 'Bad', url: 'javascript:alert(1)' }];
     const rows = buildTripWorkbook({ ...trip, links }, typeIndex(trip, lib), en).sheets[0].rows.map((r) => r.cells);
-    expect(rows).toContainEqual(['Topo', { text: 'https://example.com/topo', href: 'https://example.com/topo' }]);
-    expect(rows).toContainEqual(['Link', { text: 'https://example.com/weather', href: 'https://example.com/weather' }]);
-    expect(rows.flat()).not.toContain('Bad');
+    expect(rows).toContainEqual(['Link', { text: 'Topo', href: 'https://example.com/topo' }]);
+    expect(rows).toContainEqual(['Link', { text: 'example.com/weather', href: 'https://example.com/weather' }]);
+    expect(JSON.stringify(rows)).not.toMatch(/Bad|javascript/);
   });
 
   it('makes links clickable in both spreadsheet formats', () => {
@@ -34,11 +34,11 @@ describe('spreadsheet export', () => {
     const sheet = strFromU8(files['xl/worksheets/sheet1.xml']);
     const ref = /<hyperlink ref="([A-Z]+\d+)" r:id="rId1"\/>/.exec(sheet)?.[1];
     expect(ref).toBeTruthy();
-    expect(sheet).toMatch(new RegExp(`<c r="${ref}" s="4" t="inlineStr"><is><t xml:space="preserve">https://example.com/a\\?b=1&amp;c=2</t>`));
+    expect(sheet).toContain(`<c r="${ref}" s="4" t="inlineStr"><is><t xml:space="preserve">Topo</t>`);
     expect(strFromU8(files['xl/worksheets/_rels/sheet1.xml.rels'])).toContain('Target="https://example.com/a?b=1&amp;c=2" TargetMode="External"');
     expect(files['xl/worksheets/_rels/sheet2.xml.rels']).toBeUndefined();
     const ods = strFromU8(unzipSync(writeOds(linked))['content.xml']);
-    expect(ods).toContain('<text:a xlink:type="simple" xlink:href="https://example.com/a?b=1&amp;c=2">');
+    expect(ods).toContain('<text:a xlink:type="simple" xlink:href="https://example.com/a?b=1&amp;c=2">Topo</text:a>');
   });
 
   it('writes a valid xlsx package', () => {

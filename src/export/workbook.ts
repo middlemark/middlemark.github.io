@@ -1,5 +1,5 @@
 import { formatDate } from '../i18n/date';
-import { safeUrl } from '../domain/links';
+import { linkText, safeUrl } from '../domain/links';
 import type { EquipmentType, SectionId, TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
 import { formatDms, formatPoint, navLinks } from '../geo/parse';
@@ -63,7 +63,7 @@ export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentTy
     { cells: [S.sections, SECTION_ORDER.filter((s) => trip.sections[s]).map((s) => m.sections[s].title).join(', ')] },
     ...(trip.links ?? []).flatMap((l) => {
       const href = safeUrl(l.url);
-      return href ? [{ cells: [l.label?.trim() || S.link, link(href)] }] : [];
+      return href ? [{ cells: [S.link, { text: linkText({ ...l, url: href }), href }] }] : [];
     }),
     { cells: [] },
     { cells: [S.totals], style: 'section' },

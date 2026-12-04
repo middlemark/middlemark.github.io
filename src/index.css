@@ -194,6 +194,20 @@ details:not([open]) > summary .chev::after { content: '▸'; }
 .climber-chip { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 5px 9px; align-items: center; padding: 8px 10px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper); min-width: 230px; flex: 1; max-width: 340px; }
 .climber-chip .avatar { width: 30px; height: 30px; font-size: 14px; grid-row: span 2; }
 .climber-fields { display: flex; gap: 6px; min-width: 0; }
+.climber-status { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-width: 0; }
+.kit-badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.kit-badge.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: color-mix(in srgb, var(--ok) 8%, transparent); }
+.kit-badge.missing { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 55%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.kit-list { display: grid; gap: 6px; padding: 6px 8px; min-width: 280px; }
+.kit-list small { color: var(--ink-2); }
+.kit-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.kit-item { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; min-height: 32px; }
+.kit-state { font-size: 12px; font-weight: 700; }
+.kit-item.have .kit-state { color: var(--ok); }
+.kit-item.borrowed .kit-state { color: var(--ink-2); }
+.kit-item.lacking .kit-state { color: var(--warn); }
+.kit-actions { display: flex; gap: 4px; }
+.kit-actions button { font-size: 12px; padding: 3px 8px; }
 .climber-fields input { flex: 1 1 0; width: 0; font-weight: 700; padding: 5px 8px; }
 .climber-fields select { flex: none; }
 .climber-fields select { padding: 5px 6px; }

@@ -6,6 +6,7 @@ import { useT } from '../i18n';
 import { useTripView } from '../state/tripContext';
 import { Meter } from './StatusStrip';
 import { TripLinks } from './TripLinks';
+import { KitBadge } from './KitBadge';
 import { initials } from './initials';
 
 /** Trip configuration: metadata, party size and climber profiles. */
@@ -94,7 +95,10 @@ export function TripDetails() {
                   <option value="second">{m.roles.second}</option>
                 </select>
               </div>
-              <Meter pct={r.pct} small />
+              <div className="climber-status">
+                <Meter pct={r.pct} small />
+                <KitBadge climber={c} />
+              </div>
             </div>
           );
         })}

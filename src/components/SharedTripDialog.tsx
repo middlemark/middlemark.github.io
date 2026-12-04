@@ -8,7 +8,7 @@ import { useStore } from '../state/store';
 import { useUI } from '../state/uiContext';
 
 /** Drops the trip from the address bar, so a reload or a bookmark doesn't offer it again. */
-const clearHash = () => history.replaceState(null, '', window.location.pathname + window.location.search);
+const clearHash = () => history.replaceState(null, '', window.location.pathname);
 
 /**
  * Opened from a shared trip link (…#trip=…): shows what was shared, then adds it, or updates

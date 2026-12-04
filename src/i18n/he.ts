@@ -87,6 +87,8 @@ export const he: Messages = {
     topo: { label: 'טופו של המסלול (במכשיר + מודפס)', verify: 'נשמר לשימוש בלי אינטרנט ועותק מודפס ארוז' },
     'reserve-water': { label: 'מי רזרבה משותפים' },
     'team-snacks': { label: 'חטיפים לצוות' },
+    stove: { label: 'גזייה', hint: 'כולל גז, מצית וסיר' },
+    coffee: { label: 'קפה', hint: 'וכוסות' },
   },
 
   seeds: {

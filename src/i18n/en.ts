@@ -87,6 +87,8 @@ export const en = {
     topo: { label: 'Route Topo (offline + printed)', verify: 'Saved offline & printed copy packed' },
     'reserve-water': { label: 'Shared Reserve Water' },
     'team-snacks': { label: 'Team Snacks' },
+    stove: { label: 'Stove', hint: 'With gas, a lighter and a pot' },
+    coffee: { label: 'Coffee', hint: 'And cups' },
   } as Record<string, { label: string; verify?: string; hint?: string }>,
 
   /** Seed row names and default data, keyed by the canonical (English) value. */

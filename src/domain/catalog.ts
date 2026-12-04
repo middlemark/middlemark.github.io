@@ -61,6 +61,8 @@ const defs: Def[] = [
   { id: 'topo', label: 'Route Topo (offline + printed)', section: 'shared', subDomain: 'outdoor', allocation: 'shared', unit: 'count', defaultQty: 1, verify: 'Saved offline & printed copy packed' },
   { id: 'reserve-water', label: 'Shared Reserve Water', section: 'shared', subDomain: 'food', allocation: 'shared', unit: 'liters', defaultQty: 1 },
   { id: 'team-snacks', label: 'Team Snacks', section: 'shared', subDomain: 'food', allocation: 'shared', unit: 'kcal', defaultQty: 800 },
+  { id: 'stove', label: 'Stove', section: 'shared', subDomain: 'food', allocation: 'shared', unit: 'count', defaultQty: 1, conditional: true, hint: 'With gas, a lighter and a pot', since: 3 },
+  { id: 'coffee', label: 'Coffee', section: 'shared', subDomain: 'food', allocation: 'shared', unit: 'count', defaultQty: 1, conditional: true, hint: 'And cups', since: 3 },
 ];
 
 export const BUILTIN_TYPES: EquipmentType[] = defs.map((d) => ({ ...d, builtin: true }));
@@ -70,4 +72,4 @@ export const BUILTIN_BY_ID: ReadonlyMap<string, EquipmentType> = new Map(
 );
 
 /** Bump when built-in types are added; older trips get the new types' rows on load. */
-export const CATALOG_VERSION = 2;
+export const CATALOG_VERSION = 3;

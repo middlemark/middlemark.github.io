@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { EquipmentType, Library } from '../domain/types';
-import { createTrip } from '../engine/allocation';
+import { deflateSync, strToU8 } from 'fflate';
+import { createTrip, setPartySize } from '../engine/allocation';
+import { tripToFile } from '../persistence/storage';
 import { tripFromHash, tripLink } from './link';
 
 const custom = { id: 'ct_bolt', name: 'Bolt kit', unit: 'count', section: 'shared', perClimber: false } as unknown as EquipmentType;
@@ -26,8 +28,25 @@ describe('trip links', () => {
     expect(back.customTypes.map((t) => t.id)).toContain(custom.id);
   });
 
-  it('keeps a typical trip short enough for chat apps', () => {
-    expect(tripLink(trip, lib, 'https://middlemark.github.io/').length).toBeLessThan(8000);
+  it('stays under Telegram’s limit for a full three-person trip', () => {
+    const three = setPartySize(createTrip(lib), 3);
+    expect(tripLink(three, lib, 'https://middlemark.github.io/').length).toBeLessThan(2500);
+  });
+
+  it('keeps every row’s values and grouping, with new ids', () => {
+    const edited = { ...trip, lines: trip.lines.map((l, i) => (i === 3 ? { ...l, qty: 4, notes: 'Orange', packed: true, attrs: { length: '60' } } : l)) };
+    const back = tripFromHash(new URL(tripLink(edited, lib, 'https://x/')).hash)!;
+    const strip = (t: typeof trip) => t.lines.map(({ id: _id, groupId: _g, ...rest }) => rest);
+    expect(strip(back)).toEqual(strip(edited));
+    const groupsOf = (t: typeof trip) => t.lines.map((l) => t.lines.findIndex((x) => x.groupId === l.groupId));
+    expect(groupsOf(back)).toEqual(groupsOf(edited));
+    expect(back.id).not.toBe(edited.id);
+    expect(back.lines[0].id).not.toBe(edited.lines[0].id);
+  });
+
+  it('still opens links made with the full trip file', () => {
+    const b64 = btoa(String.fromCharCode(...deflateSync(strToU8(tripToFile(trip))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    expect(tripFromHash(`#trip=${b64}`)!.name).toBe(trip.name);
   });
 
   it('ignores other hashes and rejects damaged links', () => {

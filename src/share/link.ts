@@ -1,8 +1,9 @@
 import { deflateSync, inflateSync, strFromU8, strToU8 } from 'fflate';
 import { COMMUNITY } from '../config';
 import { BUILTIN_BY_ID } from '../domain/catalog';
-import type { Library, TripPlan } from '../domain/types';
-import { tripFromFile, type TripFile } from '../persistence/storage';
+import type { ChecklistLine, Library, TripPlan } from '../domain/types';
+import { uid } from '../engine/allocation';
+import { tripFromFile } from '../persistence/storage';
 
 /**
  * Trip links carry the whole trip in the part after '#'. Browsers never send that part to a
@@ -43,9 +44,46 @@ function appUrl(): string {
   return here.toString();
 }
 
+/**
+ * Links must stay under ~4000 characters for Telegram. Random ids are most of a trip's size and
+ * don't compress, so a link leaves out what the receiver recreates: row ids (new ones are made),
+ * group ids (numbered instead), the trip's id and timestamps, and row fields left at defaults.
+ */
+const LINE_DEFAULTS = { name: '', notes: '', qty: 1, packed: false, verified: false, carrier: null } as const;
+type PackedLine = Partial<Omit<ChecklistLine, 'id' | 'groupId'>> & { g: number; t: string; c?: string };
+interface PackedTrip {
+  format: 'middlemark-trip';
+  version: 2;
+  trip: Omit<TripPlan, 'id' | 'lines' | 'createdAt' | 'updatedAt'> & { lines: PackedLine[] };
+}
+
+export function packTrip(trip: TripPlan): PackedTrip {
+  const groups = new Map<string, number>();
+  const lines = trip.lines.map((l) => {
+    if (!groups.has(l.groupId)) groups.set(l.groupId, groups.size);
+    const out: PackedLine = { g: groups.get(l.groupId)!, t: l.typeId };
+    if (l.climberId) out.c = l.climberId;
+    for (const k of Object.keys(LINE_DEFAULTS) as (keyof typeof LINE_DEFAULTS)[]) if (l[k] !== LINE_DEFAULTS[k]) Object.assign(out, { [k]: l[k] });
+    if (Object.keys(l.attrs).length) out.attrs = l.attrs;
+    return out;
+  });
+  const { id: _id, createdAt: _created, updatedAt: _updated, lines: _lines, ...rest } = trip;
+  return { format: 'middlemark-trip', version: 2, trip: { ...rest, lines } };
+}
+
+export function unpackTrip(data: PackedTrip): TripPlan {
+  const groups = new Map<number, string>();
+  const now = Date.now();
+  const lines = data.trip.lines.map((p): ChecklistLine => {
+    if (!groups.has(p.g)) groups.set(p.g, uid('g_'));
+    const { g, t, c, ...rest } = p;
+    return { ...LINE_DEFAULTS, attrs: {}, ...rest, id: uid('l_'), groupId: groups.get(g)!, typeId: t, climberId: (c ?? null) as ChecklistLine['climberId'] };
+  });
+  return { ...data.trip, id: uid('t_'), lines, createdAt: now, updatedAt: now } as TripPlan;
+}
+
 export function tripLink(trip: TripPlan, library: Library, base = appUrl()): string {
-  const file: TripFile = { format: 'middlemark-trip', version: 1, trip: tripForSharing(trip, library) };
-  const packed = toBase64Url(deflateSync(strToU8(JSON.stringify(file)), { level: 9 }));
+  const packed = toBase64Url(deflateSync(strToU8(JSON.stringify(packTrip(tripForSharing(trip, library)))), { level: 9 }));
   return `${base.replace(/#.*$/, '')}#${KEY}=${packed}`;
 }
 
@@ -58,5 +96,12 @@ export function tripFromHash(hash: string): TripPlan | null {
   if (packed.length > MAX_LINK) throw new Error('Trip link too large');
   const bytes = inflateSync(fromBase64Url(packed));
   if (bytes.length > MAX_JSON) throw new Error('Trip link too large');
-  return tripFromFile(strFromU8(bytes));
+  const text = strFromU8(bytes);
+  const data = JSON.parse(text) as { format?: string; version?: number; trip?: { lines?: unknown } };
+  if (data.format === 'middlemark-trip' && data.version === 2) {
+    if (!data.trip || !Array.isArray(data.trip.lines)) throw new Error('Not a Middlemark trip link');
+    return unpackTrip(data as PackedTrip);
+  }
+  // Links made before the compact format carry a whole trip file.
+  return tripFromFile(text);
 }

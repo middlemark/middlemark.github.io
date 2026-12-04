@@ -7,16 +7,25 @@ import { lockerListId } from './lockerListId';
 /** All editable fields of one checklist line (used inside the drawer). */
 export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; type: EquipmentType; ownerName: string }) {
   const { dispatch } = useStore();
-  const { library, analysis } = useTripView();
+  const { library, analysis, trip } = useTripView();
   const update = (patch: Partial<ChecklistLine>) => dispatch({ type: 'line/update', id: line.id, patch });
   const m = useT();
   const E = m.editor;
   const text = typeText(type, m);
   const unit = UNIT_META[type.unit];
   const trimmed = line.name.trim();
-  // Per-person gear can be borrowed from a teammate on this trip.
-  const teammates = line.climberId ? analysis.climbers.filter((c) => c.id !== line.climberId) : [];
+  // Per-person gear counted in items can be borrowed from a teammate on this trip.
+  const teammates = line.climberId && type.unit === 'count' ? analysis.climbers.filter((c) => c.id !== line.climberId) : [];
   const lender = analysis.climbers.find((c) => c.id === line.borrowedFrom);
+  // The lender's row in this gear row must hold one for them plus one for each borrower.
+  const lenderLine = lender && trip.lines.find((l) => l.groupId === line.groupId && l.climberId === lender.id);
+  const lenderHas = lenderLine && !lenderLine.borrowedFrom ? lenderLine.qty : 0;
+  const lenderNeeds = lender
+    ? Math.max(1, type.defaultQty) +
+      trip.lines
+        .filter((l) => l.groupId === line.groupId && l.borrowedFrom === lender.id && analysis.climbers.some((c) => c.id === l.climberId))
+        .reduce((s, l) => s + Math.max(0, l.qty), 0)
+    : 0;
   const inLocker = library.items.some((i) => i.typeId === type.id && trimmed && i.name.trim().toLowerCase() === trimmed.toLowerCase());
 
   const onName = (name: string) => {
@@ -100,6 +109,16 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
       </div>
 
       {lender && <p className="borrow-note">{E.borrowedNote(lender.name)}</p>}
+      {lender && lenderHas < lenderNeeds && (
+        <p className="borrow-note warn">
+          {E.lenderShort(lender.name, lenderHas, lenderNeeds)}{' '}
+          {lenderLine && (
+            <button onClick={() => dispatch({ type: 'line/update', id: lenderLine.id, patch: { qty: lenderNeeds, borrowedFrom: undefined } })}>
+              {E.raiseLender(lender.name, lenderNeeds)}
+            </button>
+          )}
+        </p>
+      )}
 
       <div className="editor-actions">
         <button

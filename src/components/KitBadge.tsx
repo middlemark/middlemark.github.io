@@ -47,7 +47,9 @@ export function KitBadge({ climber }: { climber: Climber }) {
                   : state === 'borrowed'
                     ? K.borrowedFrom(nameOf(k.borrowedFrom))
                     : k.lenderLacks
-                      ? K.lenderLacks(nameOf(k.borrowedFrom))
+                      ? analysis.climbers.some((c) => c.id === k.borrowedFrom)
+                        ? K.lenderShort(nameOf(k.borrowedFrom), k.lenderHas ?? 0, k.lenderNeeds ?? 0)
+                        : K.lenderAway(nameOf(k.borrowedFrom))
                       : K.lacking;
               return (
                 <li key={k.need.id} className={`kit-item ${state}`}>
@@ -58,7 +60,7 @@ export function KitBadge({ climber }: { climber: Climber }) {
                   <span className="kit-actions">
                     {k.add && (
                       <button className="primary" onClick={() => dispatch({ type: 'alert/fix', fix: { kind: 'kitAdd', add: k.add! } })}>
-                        {K.add}
+                        {k.add.items[0].climberId === climber.id ? K.add : K.addFor(nameOf(k.add.items[0].climberId))}
                       </button>
                     )}
                     {teammates.length > 0 && (

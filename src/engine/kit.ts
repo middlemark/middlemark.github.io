@@ -28,11 +28,13 @@ export const KIT_NEEDS: KitNeed[] = [
   { id: 'headlamp', types: ['headlamp'], min: 1, sections: ['multipitch'] },
 ];
 
-/** What adding a missing need does: raise a row of this climber, or add one, and turn sections on. */
+/**
+ * What fixing a missing need does: raise a climber's row, or add one, and turn sections on. Usually
+ * the climber's own row; for a borrowed item, the lender's, so they bring enough for both.
+ */
 export interface KitAdd {
-  climberId: ClimberId;
   sections: SectionId[];
-  items: { typeId: string; qty: number; lineId?: string; borrowedFrom?: ClimberId }[];
+  items: { climberId: ClimberId; typeId: string; qty: number; lineId?: string; borrowedFrom?: ClimberId }[];
 }
 
 export interface KitItem {
@@ -40,8 +42,11 @@ export interface KitItem {
   have: number;
   /** The teammate it's borrowed from, when it is. */
   borrowedFrom?: ClimberId;
-  /** Borrowed from a teammate who doesn't bring it (or isn't on the trip). */
+  /** Borrowed from a teammate who isn't on the trip, or doesn't list enough for everyone using it. */
   lenderLacks?: boolean;
+  /** How many the lender lists, and how many they'd need (their own plus each borrower's). */
+  lenderHas?: number;
+  lenderNeeds?: number;
   /** Rows of this climber that count (or could count) for it. */
   lineIds: string[];
   /** This climber's rows for it that are in a section that's on (where a borrow mark goes). */
@@ -66,14 +71,28 @@ export function climberKit(trip: TripPlan, types: Map<string, EquipmentType>, cl
   const own = (cid: ClimberId, need: KitNeed) =>
     trip.lines.filter((l) => l.climberId === cid && need.types.includes(l.typeId) && on(l.typeId) && l.qty > 0 && !l.borrowedFrom).reduce((s, l) => s + l.qty, 0);
   return needsFor(trip).map((need) => {
-    const rows = trip.lines.filter((l) => l.climberId === climberId && need.types.includes(l.typeId));
+    const rowsOf = (cid: ClimberId) => trip.lines.filter((l) => l.climberId === cid && need.types.includes(l.typeId));
+    const rows = rowsOf(climberId);
     const shown = rows.filter((l) => on(l.typeId));
     const borrowedFrom = shown.find((l) => l.borrowedFrom && l.borrowedFrom !== climberId)?.borrowedFrom;
-    const lenderLacks = !!borrowedFrom && (!active.includes(borrowedFrom) || own(borrowedFrom, need) < 1);
     const have = own(climberId, need);
-    const item: KitItem = { need, have, borrowedFrom, lenderLacks, lineIds: rows.map((l) => l.id), rowIds: shown.map((l) => l.id) };
-    const covered = have >= need.min || (!!borrowedFrom && !lenderLacks);
-    if (!covered) item.add = addFor(trip, types, climberId, need, need.min - have, rows);
+    const item: KitItem = { need, have, borrowedFrom, lineIds: rows.map((l) => l.id), rowIds: shown.map((l) => l.id) };
+    if (borrowedFrom) {
+      // A lender needs one for themselves and one for each climber borrowing it.
+      const borrowers = active.filter(
+        (c) => c !== borrowedFrom && rowsOf(c).some((l) => on(l.typeId) && l.borrowedFrom === borrowedFrom),
+      ).length;
+      item.lenderHas = own(borrowedFrom, need);
+      item.lenderNeeds = need.min * (1 + borrowers);
+      const short = item.lenderNeeds - item.lenderHas;
+      if (!active.includes(borrowedFrom)) {
+        item.lenderLacks = true;
+        item.add = addFor(trip, types, climberId, need, need.min - have, rows);
+      } else if (short > 0) {
+        item.lenderLacks = true;
+        item.add = addFor(trip, types, borrowedFrom, need, short, rowsOf(borrowedFrom));
+      }
+    } else if (have < need.min) item.add = addFor(trip, types, climberId, need, need.min - have, rows);
     return item;
   });
 }
@@ -83,18 +102,17 @@ function addFor(trip: TripPlan, types: Map<string, EquipmentType>, climberId: Cl
   const typeId = known.find((id) => trip.sections[types.get(id)!.section]) ?? known[0] ?? need.types[0];
   const section = types.get(typeId)?.section;
   const sections = section && !trip.sections[section] ? [section] : [];
-  const row = rows.find((l) => l.typeId === typeId);
-  // Adding means bringing their own: the row stops being borrowed (see the store).
-  // A row already bringing some gets the rest added; a skipped or hidden one is set to what's missing.
-  // A borrowed row brought nothing of its own, so it's set to what's missing.
+  // Prefer a row they bring themselves; adding to a borrowed row makes it their own (the store clears the borrow).
+  const row = rows.find((l) => l.typeId === typeId && !l.borrowedFrom) ?? rows.find((l) => l.typeId === typeId);
+  // A row already bringing some gets the rest added; a skipped, hidden or borrowed one is set to what's missing.
   const own = row && !row.borrowedFrom ? row.qty : 0;
   const qty = own > 0 && !sections.length ? own + missing : Math.max(own, missing);
-  return { climberId, sections, items: [{ typeId, qty, lineId: row?.id }] };
+  return { sections, items: [{ climberId, typeId, qty, lineId: row?.id }] };
 }
 
 /** Everything missing for one climber, as one add. */
 export function mergeAdds(items: KitItem[]): KitAdd | undefined {
   const adds = items.flatMap((i) => (i.add ? [i.add] : []));
   if (!adds.length) return undefined;
-  return { climberId: adds[0].climberId, sections: [...new Set(adds.flatMap((a) => a.sections))], items: adds.flatMap((a) => a.items) };
+  return { sections: [...new Set(adds.flatMap((a) => a.sections))], items: adds.flatMap((a) => a.items) };
 }

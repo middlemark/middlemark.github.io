@@ -281,7 +281,7 @@ export function reducer(state: State, action: Action): State {
   }
 }
 
-/** Adds a climber's missing minimum kit: raises their rows, or adds rows next to that gear's row. */
+/** Adds missing minimum kit: raises climbers' rows, or adds rows next to that gear's row. */
 function addKit(state: State, add: KitAdd): State {
   let next = state;
   for (const section of add.sections) next = reducer(next, { type: 'trip/section', section, enabled: true });
@@ -293,11 +293,11 @@ function addKit(state: State, add: KitAdd): State {
         continue;
       }
       // Join a row of this gear that the climber isn't in yet, so it lines up with the others.
-      const group = lines.find((l) => l.typeId === item.typeId && !lines.some((o) => o.groupId === l.groupId && o.climberId === add.climberId));
+      const group = lines.find((l) => l.typeId === item.typeId && !lines.some((o) => o.groupId === l.groupId && o.climberId === item.climberId));
       const line: ChecklistLine = {
         id: uid('l_'),
         typeId: item.typeId,
-        climberId: add.climberId,
+        climberId: item.climberId,
         name: '',
         notes: '',
         qty: item.qty,

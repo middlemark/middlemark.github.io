@@ -117,9 +117,12 @@ export interface TripLocation {
 export interface CragRecord {
   /** Stable id: an imported or submitted crag with the same id updates this one. */
   id: string;
+  /** The main name, in the local language. */
   name: string;
-  /** The name in the other language (e.g. English for a Hebrew name). */
-  altName?: string;
+  /** The name in other languages, by language code: { en: 'Ein Prat', ar: '…' }. */
+  names?: Record<string, string>;
+  /** Other names climbers use for it, in any language. */
+  aliases?: string[];
   /** ISO 3166-1 alpha-2 code, e.g. 'IL'. Decides which community file it belongs to. */
   country?: string;
   parking?: GeoPoint;

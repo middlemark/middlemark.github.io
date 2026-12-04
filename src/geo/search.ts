@@ -1,3 +1,4 @@
+import { allNames, otherNames } from '../crags/names';
 import type { CragRecord, GeoPoint } from '../domain/types';
 import { isValid } from './parse';
 
@@ -30,7 +31,7 @@ export function searchSaved(q: string, crags: CragRecord[], source: 'saved' | 'c
   const needle = q.trim().toLocaleLowerCase();
   if (!needle) return [];
   return cragResults(
-    crags.filter((c) => [c.name, c.altName ?? ''].some((n) => n.toLocaleLowerCase().includes(needle))),
+    crags.filter((c) => allNames(c).some((n) => n.toLocaleLowerCase().includes(needle))),
     source,
   );
 }
@@ -39,7 +40,7 @@ export function searchSaved(q: string, crags: CragRecord[], source: 'saved' | 'c
 export function cragResults(crags: CragRecord[], source: 'saved' | 'community' = 'saved'): PlaceResult[] {
   return crags
     .filter((c) => c.base || c.parking)
-    .map((c) => ({ id: `${source}:${c.id}`, name: c.name, detail: [c.altName, c.notes].filter(Boolean).join(' · '), point: (c.base ?? c.parking)!, source, saved: c }));
+    .map((c) => ({ id: `${source}:${c.id}`, name: c.name, detail: [otherNames(c).join(' · '), c.notes].filter(Boolean).join(' · '), point: (c.base ?? c.parking)!, source, saved: c }));
 }
 
 interface OpenBetaArea {

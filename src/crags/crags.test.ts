@@ -3,12 +3,15 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { CragRecord } from '../domain/types';
 import { CragFileError, cragFileName, cragsToFile, mergeCrags, parseCragFile } from './format';
+import { allNames, cragTitle, otherNames, upgradeNames } from './names';
 import { maintainerEmail } from './share';
+import { searchSaved } from '../geo/search';
 
 const einPrat: CragRecord = {
   id: 'cr_einprat',
   name: 'עין פרת',
-  altName: 'Ein Prat',
+  names: { ar: 'عين فارة', en: 'Ein Prat' },
+  aliases: ['Wadi Prat'],
   country: 'IL',
   base: { lat: 31.834, lng: 35.30156 },
   parking: { lat: 31.8282, lng: 35.2871 },
@@ -36,7 +39,7 @@ describe('crag files', () => {
   });
 
   it('rounds coordinates and drops empty fields', () => {
-    const text = cragsToFile([{ id: 'x', name: ' A ', base: { lat: 31.123456789, lng: 35.987654321 }, notes: '  ', altName: '' }]);
+    const text = cragsToFile([{ id: 'x', name: ' A ', base: { lat: 31.123456789, lng: 35.987654321 }, notes: '  ', names: { en: ' ', xx1: 'bad' }, aliases: [' '] }]);
     const f = JSON.parse(text).features[0];
     expect(f.geometry.coordinates).toEqual([35.987654, 31.123457]);
     expect(f.properties).toEqual({ name: 'A' });
@@ -90,8 +93,29 @@ describe('crag files', () => {
   it('names files after the crag', () => {
     const day = new Date('2026-12-03T10:00:00Z');
     expect(cragFileName([einPrat], day)).toBe('ein-prat-2026-12-03.geojson');
-    expect(cragFileName([{ ...einPrat, altName: undefined }], day)).toBe('עין-פרת-2026-12-03.geojson');
+    expect(cragFileName([{ ...einPrat, names: undefined, aliases: undefined }], day)).toBe('עין-פרת-2026-12-03.geojson');
     expect(cragFileName([einPrat, einPrat], day)).toBe('2-crags-2026-12-03.geojson');
+  });
+});
+
+describe('crag names', () => {
+  it('shows the name in the reader’s language and lists the others', () => {
+    expect(cragTitle(einPrat, 'en')).toBe('Ein Prat');
+    expect(cragTitle(einPrat, 'he')).toBe('עין פרת');
+    expect(otherNames(einPrat, 'en')).toEqual(['עין פרת', 'عين فارة', 'Wadi Prat']);
+    expect(allNames({ ...einPrat, aliases: ['ein prat'] })).toHaveLength(3);
+  });
+
+  it('finds a crag by any of its names', () => {
+    for (const q of ['פרת', 'ein', 'فارة', 'wadi']) expect(searchSaved(q, [einPrat]), q).toHaveLength(1);
+  });
+
+  it('upgrades the old single other-language name', () => {
+    expect(upgradeNames({ id: 'a', name: 'עין פרת', notes: '', altName: 'Ein Prat' } as never)).toMatchObject({ names: { en: 'Ein Prat' } });
+    expect(upgradeNames({ id: 'a', name: 'Ein Prat', notes: '', altName: 'עין פרת' } as never)).toMatchObject({ aliases: ['עין פרת'] });
+    const old = JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [35, 31] }, properties: { name: 'א', altName: 'A' } }] });
+    expect(parseCragFile(old).crags[0]).toMatchObject({ names: { en: 'A' } });
+    expect(parseCragFile(old).crags[0]).not.toHaveProperty('altName');
   });
 });
 

@@ -71,7 +71,7 @@ try {
       .filter(Boolean)
       .join(', ');
     console.log(`${dryRun ? '(dry run) ' : ''}crags/${target}.geojson: ${summary}`);
-    for (const c of incoming) console.log(`  · ${c.name}${c.altName ? ` / ${c.altName}` : ''} (${c.id})`);
+    for (const c of incoming) console.log(`  · ${c.name}${[...Object.values(c.names ?? {}), ...(c.aliases ?? [])].map((n) => ` / ${n}`).join('')} (${c.id})`);
     if (!dryRun) writeFileSync(targetPath, cragsToFile(r.crags));
   }
 

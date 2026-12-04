@@ -1,6 +1,7 @@
 import type { CragRecord, GeoPoint } from '../domain/types';
 import { uid } from '../engine/allocation';
 import { isValid } from '../geo/parse';
+import { isLangCode, upgradeNames } from './names';
 
 /**
  * Crag files are GeoJSON, so GitHub shows them on a map in pull requests and any GIS
@@ -13,6 +14,7 @@ export const CRAG_FILE_EXT = '.geojson';
 
 const MAX_FEATURES = 5000;
 const MAX_TEXT = 2000;
+const MAX_NAMES = 20;
 
 type Position = [number, number];
 
@@ -22,7 +24,8 @@ interface CragFeature {
   geometry: { type: 'Point'; coordinates: Position } | null;
   properties: {
     name: string;
-    altName?: string;
+    names?: Record<string, string>;
+    aliases?: string[];
     country?: string;
     parking?: Position;
     maxRappelM?: number;
@@ -44,7 +47,8 @@ function toFeature(c: CragRecord): CragFeature {
   const text = (s?: string) => (s?.trim() ? s.trim() : undefined);
   const props: CragFeature['properties'] = {
     name: c.name.trim(),
-    altName: text(c.altName),
+    names: cleanNames(c.names),
+    aliases: cleanAliases(c.aliases),
     country: text(c.country),
     parking: c.parking ? pos(c.parking) : undefined,
     maxRappelM: c.maxRappelM || undefined,
@@ -59,6 +63,22 @@ function toFeature(c: CragRecord): CragFeature {
   // Drop empty keys so files stay readable.
   for (const k of Object.keys(props) as (keyof typeof props)[]) if (props[k] === undefined) delete props[k];
   return { type: 'Feature', id: c.id, geometry: c.base ? { type: 'Point', coordinates: pos(c.base) } : null, properties: props };
+}
+
+function cleanNames(names?: Record<string, unknown>): Record<string, string> | undefined {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(names ?? {}).sort(([a], [b]) => a.localeCompare(b)).slice(0, MAX_NAMES)) {
+    const lang = k.trim().toLowerCase();
+    const name = str(v, 120);
+    if (isLangCode(lang) && name) out[lang] = name;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+function cleanAliases(aliases?: unknown): string[] | undefined {
+  if (!Array.isArray(aliases)) return undefined;
+  const out = [...new Set(aliases.map((a) => str(a, 120)).filter((a): a is string => !!a))].slice(0, MAX_NAMES);
+  return out.length ? out : undefined;
 }
 
 /** Serializes crags as a pretty-printed GeoJSON crag file. */
@@ -112,10 +132,12 @@ export function parseCragFile(text: string): { crags: CragRecord[]; skipped: num
     const country = str(p.country, 2)?.toUpperCase();
     const verified = str(p.verified, 10);
     const updated = typeof p.updatedAt === 'string' ? Date.parse(p.updatedAt) : NaN;
-    crags.push({
+    crags.push(upgradeNames({
       id,
       name,
       altName: str(p.altName, 120),
+      names: cleanNames(p.names && typeof p.names === 'object' ? (p.names as Record<string, unknown>) : undefined),
+      aliases: cleanAliases(p.aliases),
       country: country && /^[A-Z]{2}$/.test(country) ? country : undefined,
       base,
       parking,
@@ -127,7 +149,7 @@ export function parseCragFile(text: string): { crags: CragRecord[]; skipped: num
       source: str(p.source, 120),
       private: p.private === true ? true : undefined,
       updatedAt: Number.isFinite(updated) ? updated : undefined,
-    });
+    } as CragRecord & { altName?: string }));
   }
   return { crags, skipped };
 }
@@ -165,6 +187,7 @@ export function mergeCrags(existing: CragRecord[], incoming: CragRecord[]) {
 /** File name for a set of crags: the crag's name for one, a count for several. */
 export function cragFileName(crags: CragRecord[], stamp = new Date()): string {
   const slug = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40);
-  const base = crags.length === 1 ? slug(crags[0].altName && /[a-z]/i.test(crags[0].altName) ? crags[0].altName : crags[0].name) || 'crag' : `${crags.length}-crags`;
+  const latin = (c: CragRecord) => [c.names?.en, c.name, ...Object.values(c.names ?? {}), ...(c.aliases ?? [])].find((n) => n && /[a-z]/i.test(n));
+  const base = crags.length === 1 ? slug(latin(crags[0]) ?? crags[0].name) || 'crag' : `${crags.length}-crags`;
   return `${base}-${stamp.toISOString().slice(0, 10)}${CRAG_FILE_EXT}`;
 }

@@ -1,3 +1,4 @@
+import { upgradeNames } from '../crags/names';
 import type { Library, TripPlan } from '../domain/types';
 
 /**
@@ -41,7 +42,7 @@ export function loadState(): PersistedState {
   return {
     trips: Array.isArray(trips) ? trips : [],
     activeTripId: read<string | null>('active', null),
-    library: { items: library.items ?? [], customTypes: library.customTypes ?? [], crags: library.crags ?? [] },
+    library: { items: library.items ?? [], customTypes: library.customTypes ?? [], crags: (library.crags ?? []).map(upgradeNames) },
   };
 }
 

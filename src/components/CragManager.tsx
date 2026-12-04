@@ -276,7 +276,7 @@ function CragEditor({ crag, onDone }: { crag: CragRecord; onDone: () => void }) 
         ))}
       </div>
       {mapOpen && (
-        <Suspense fallback={<div className="location-map loading" />}>
+        <Suspense fallback={<div className="location-map loading"><MiddlemarkSpinner size={40} /></div>}>
           <LocationMap
             parking={draft.parking}
             base={draft.base}

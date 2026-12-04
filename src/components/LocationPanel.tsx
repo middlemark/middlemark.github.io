@@ -306,7 +306,7 @@ export function LocationPanel() {
                 ))}
               </ul>
             )}
-            {showLive && (search.kind === 'searching' || (search.kind === 'results' && !search.done)) && <p className="location-note">{L10n.searching}</p>}
+            {showLive && (search.kind === 'searching' || (search.kind === 'results' && !search.done)) && <MiddlemarkSpinner className="location-note" label={L10n.searching} />}
             {showLive && search.kind === 'results' && search.failed && <p className="location-note">{L10n.searchFailed}</p>}
             {showLive && search.kind === 'results' && search.done && !search.failed && !results.length && <p className="location-note">{L10n.noResults}</p>}
           </>
@@ -375,7 +375,7 @@ export function LocationPanel() {
           🗺 {mapOpen ? L10n.hideMap : L10n.showMap}
         </button>
         {mapOpen && (
-          <Suspense fallback={<div className="location-map loading" />}>
+          <Suspense fallback={<div className="location-map loading"><MiddlemarkSpinner size={40} /></div>}>
             <LocationMap
               parking={loc.parking}
               base={loc.base}

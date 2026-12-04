@@ -19,8 +19,12 @@ export function AppHeader() {
   const onImport = async (file: File | undefined) => {
     if (!file) return;
     try {
-      dispatch({ type: 'trip/import', trip: tripFromFile(await file.text()) });
-      toast(H.imported);
+      const trip = tripFromFile(await file.text());
+      // A trip shared before updates our copy (when agreed) instead of adding another.
+      const mine = state.trips.find((t) => t.id === trip.id);
+      if (mine && !confirm(`${trip.name}\n\n${H.sharedUpdateIntro}\n${H.fileCancelSeparate}`)) dispatch({ type: 'trip/import', trip });
+      else dispatch({ type: 'trip/receive', trip });
+      toast(mine ? H.sharedUpdated : H.imported);
     } catch {
       // Unreadable JSON or a file from another app.
       toast(H.notATripFile);

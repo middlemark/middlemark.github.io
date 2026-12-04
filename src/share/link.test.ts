@@ -56,7 +56,68 @@ describe('trip links', () => {
   it('ignores other hashes and rejects damaged links', () => {
     expect(tripFromHash('')).toBeNull();
     expect(tripFromHash('#section-2')).toBeNull();
-    const url = tripLink(trip, lib, 'https://x/');
+    const url = tripLink(trip, lib, 'he', 'https://x/');
     expect(() => tripFromHash(new URL(url).hash.slice(0, 60))).toThrow();
+  });
+});
+
+describe('changes-only trip links', () => {
+  const payload = (url: string) => {
+    const b = atob(url.split('#trip=')[1].replace(/-/g, '+').replace(/_/g, '/'));
+    return JSON.parse(strFromU8(inflateSync(Uint8Array.from(b, (c) => c.charCodeAt(0)))));
+  };
+  const fresh = (locale: 'he' | 'en') => createTrip(lib, undefined, MESSAGES[locale]);
+
+  for (const locale of ['he', 'en'] as const) {
+    it(`sends only the changes from a fresh ${locale} trip`, () => {
+      const t = fresh(locale);
+      const edited: TripPlan = {
+        ...t,
+        name: 'Ein Prat Saturday',
+        crag: 'עין פרת',
+        location: { base: { lat: 31.834, lng: 35.30156 }, parking: { lat: 31.8282, lng: 35.2871 } },
+        lines: [
+          ...t.lines.map((l, i) => (i === 2 ? { ...l, qty: 4, notes: '70 m' } : i === 7 ? { ...l, packed: true } : l)).filter((_, i) => i !== 10),
+          { ...t.lines[0], id: 'l_new', groupId: 'g_new', typeId: custom.id, name: 'Bolt kit', climberId: null },
+        ],
+      };
+      const url = tripLink(edited, lib, locale, 'https://middlemark.github.io/');
+      expect(payload(url).version).toBe(3);
+      expect(url.length).toBeLessThan(600);
+      const back = tripFromHash(new URL(url).hash)!;
+      expect(comparable(back)).toEqual(comparable(tripForSharing(edited, lib)));
+    });
+  }
+
+  it('falls back to every row when rows were regrouped, and stays exact', () => {
+    const t = fresh('he');
+    const regrouped = { ...t, lines: t.lines.map((l, i) => (i === 1 ? { ...l, groupId: t.lines[5].groupId } : l)) };
+    const url = tripLink(regrouped, lib, 'he', 'https://x/');
+    expect(payload(url).version).toBe(2);
+    expect(comparable(tripFromHash(new URL(url).hash)!)).toEqual(comparable(regrouped));
+  });
+
+  it('refuses a link whose starting trip differs from this version', () => {
+    const data = { ...diffTrip(fresh('he'), 'he'), f: 'older' };
+    const hash = '#trip=' + btoa(String.fromCharCode(...deflateSync(strToU8(JSON.stringify(data))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    expect(() => tripFromHash(hash)).toThrow(OtherVersionError);
+  });
+});
+
+describe('sending a trip back and forth', () => {
+  it('updates the copy with the same id instead of adding another trip', () => {
+    const t = createTrip(lib, undefined, MESSAGES.he);
+    let s: State = { trips: [t], activeTripId: t.id, library: lib };
+    // Sent to a friend, who changes it and sends it back.
+    const theirs = tripFromHash(new URL(tripLink(t, lib, 'he', 'https://x/')).hash)!;
+    const edited = { ...theirs, crag: 'עין פרת', updatedAt: theirs.updatedAt + 1000 };
+    const back = tripFromHash(new URL(tripLink(edited, lib, 'he', 'https://x/')).hash)!;
+    s = reducer(s, { type: 'trip/receive', trip: back });
+    expect(s.trips).toHaveLength(1);
+    expect(s.trips[0]).toMatchObject({ id: t.id, crag: 'עין פרת' });
+    // A different trip is added, keeping its id for later updates.
+    const other = { ...createTrip(lib), name: 'Other' };
+    s = reducer(s, { type: 'trip/receive', trip: tripFromHash(new URL(tripLink(other, lib, 'en', 'https://x/')).hash)! });
+    expect(s.trips.map((x) => x.id)).toEqual([t.id, other.id]);
   });
 });

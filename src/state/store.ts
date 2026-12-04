@@ -35,6 +35,8 @@ export type Action =
   | { type: 'locale/apply'; locale: Locale }
   | { type: 'trip/delete'; locale: Locale }
   | { type: 'trip/import'; trip: TripPlan }
+  /** A trip received from someone: replaces our copy with the same id, or is added under that id. */
+  | { type: 'trip/receive'; trip: TripPlan }
   | { type: 'trip/meta'; patch: TripMeta }
   | { type: 'trip/partySize'; size: PartySize }
   | { type: 'trip/section'; section: SectionId; enabled: boolean }
@@ -120,6 +122,12 @@ export function reducer(state: State, action: Action): State {
     case 'trip/import': {
       const trip = { ...migrateTrip(action.trip), id: uid('t_'), updatedAt: Date.now() };
       return { ...state, trips: [...state.trips, trip], activeTripId: trip.id };
+    }
+    case 'trip/receive': {
+      const trip = migrateTrip(action.trip);
+      const exists = state.trips.some((t) => t.id === trip.id);
+      const trips = exists ? state.trips.map((t) => (t.id === trip.id ? trip : t)) : [...state.trips, trip];
+      return { ...state, trips, activeTripId: trip.id };
     }
     case 'trip/meta':
       return updateTrip(state, (t) => ({ ...t, ...action.patch }));

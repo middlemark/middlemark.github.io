@@ -2,5 +2,27 @@
   "type": "FeatureCollection",
   "format": "middlemark-crags",
   "version": 1,
-  "features": []
+  "features": [
+    {
+      "type": "Feature",
+      "id": "cr_8a45802e6888",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          34.936084,
+          32.562096
+        ]
+      },
+      "properties": {
+        "name": "Mearat Kabara",
+        "country": "IL",
+        "parking": [
+          34.940139,
+          32.561422
+        ],
+        "maxRappelM": 30,
+        "updatedAt": "2026-12-04T05:10:34.907Z"
+      }
+    }
+  ]
 }

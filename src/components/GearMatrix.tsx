@@ -82,10 +82,16 @@ function RowLabel({ group, name, qty }: { group: Group; name?: string; qty?: str
   };
   return (
     <div className="row-head">
-      <button className={`row-label ${drawerGroup === group.id ? 'active' : ''} ${isFlagged ? 'flagged' : ''}`} onClick={() => openDrawer(group.id)}>
+      <button className={`row-label ${drawerGroup === group.id ? 'active' : ''} ${isFlagged ? 'flagged' : ''}`}
+        title={m.matrix.openDetails}
+        onClick={() => openDrawer(group.id)}
+      >
         <span className="row-title">
           {text.label}
           {qty && <span className="row-qty">{qty}</span>}
+          <span className="row-open" aria-hidden="true">
+            ›
+          </span>
         </span>
         <span className="row-meta">
           {name && <span className="row-name">{name}</span>}

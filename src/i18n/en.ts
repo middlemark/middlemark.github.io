@@ -333,6 +333,7 @@ export const en = {
 
   matrix: {
     personalGear: 'Personal gear · each climber brings their own',
+    openDetails: 'Details and editing',
     perHead: (qty: string) => `${qty} each`,
     teamGear: 'Team gear · who carries it',
     duplicateRow: (label: string) => `Duplicate ${label}`,

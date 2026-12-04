@@ -256,20 +256,24 @@ details:not([open]) > summary .chev::after { content: '▸'; }
 .matrix-sub { padding: 14px 18px 6px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
 
 .row-label {
-  display: grid; gap: 3px; text-align: start; border: none; background: none; border-radius: 8px;
-  padding: 7px 10px; margin-inline-start: -10px; min-width: 0;
+  display: grid; gap: 3px; text-align: start; border: 1px solid var(--rule-2); background: var(--card); border-radius: 8px;
+  padding: 6px 10px; margin-inline-start: -6px; min-width: 0; cursor: pointer;
 }
-.row-label:hover { background: #efe9dc; }
+.row-label:hover { background: #efe9dc; border-color: var(--rule); }
+.row-label:hover .row-open { color: var(--ink); }
+/* "Opens more": points to the end of the line in either direction. */
+.row-open { color: var(--ink-3); font-size: 17px; line-height: 1; font-weight: 400; }
+[dir='rtl'] .row-open { display: inline-block; transform: scaleX(-1); }
 .row-head { display: grid; grid-template-columns: minmax(0, max-content) auto; justify-content: start; align-items: center; gap: 2px; min-width: 0; }
-.row-dup { opacity: 0.45; font-size: 15px; }
+.row-dup { opacity: 0.35; font-size: 13px; }
 .matrix-row:hover .row-dup, .row-dup:focus-visible { opacity: 1; }
 /* Touch screens have no hover: keep it visible there. */
-@media (hover: none) { .row-dup { opacity: 0.8; } }
+@media (hover: none) { .row-dup { opacity: 0.6; } }
 .row-label.active { background: #e9e2d2; box-shadow: inset 3px 0 0 var(--ink); }
 [dir='rtl'] .row-label.active { box-shadow: inset -3px 0 0 var(--ink); }
 .row-label.flagged .row-title::after { content: ' •'; color: var(--warn); }
 .row-title { font-weight: 650; font-size: 14.5px; display: flex; align-items: baseline; gap: 8px; }
-.row-qty { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
+.row-qty { white-space: nowrap; font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); font-weight: 500; }
 .row-meta { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; min-width: 0; }
 .row-name { font-size: 13px; color: var(--ink-2); }
 

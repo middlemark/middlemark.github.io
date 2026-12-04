@@ -1,3 +1,4 @@
+import { MiddlemarkSpinner } from './MiddlemarkLogo';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useEffect, useRef, useState } from 'react';
@@ -197,7 +198,7 @@ export default function LocationMap({ parking, base, picking, onPick, onSpot, fo
           ))}
         </div>
         <button onClick={findClimbing} disabled={busy}>
-          🧗 {L10n.findClimbing}
+          {busy ? <MiddlemarkSpinner size={16} /> : '🧗'} {L10n.findClimbing}
         </button>
         {status && (
           <span className="map-status" role="status">

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="64" height="64" role="img" aria-label="Middlemark">
+  <!-- A rope with its middle mark. -->
+  <path d="M3 24 C 9 24, 10 8, 16 8 S 23 24, 29 24" fill="none" stroke="#d9480f" stroke-width="4" stroke-linecap="round"/>
+  <rect x="13.5" y="4.5" width="5" height="7" rx="1.5" fill="#f4f1ea"/>
+</svg>

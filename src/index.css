@@ -471,7 +471,13 @@ a.btn { display: inline-block; text-decoration: none; color: var(--ink); backgro
 a.btn:hover { border-color: var(--ink-3); }
 .map-toggle { justify-self: start; }
 .location-map { position: relative; display: grid; gap: 8px; }
-.location-map.loading { height: 340px; border-radius: 10px; background: var(--rule-2); }
+.location-map.loading { height: 340px; border-radius: 10px; background: var(--rule-2); place-items: center; }
+/* Waiting: the logo's middle mark slides along the rope (see MiddlemarkSpinner). */
+.mm-spinner { display: inline-flex; align-items: center; gap: 8px; color: var(--rope); }
+.mm-spinner > span { color: var(--ink-2); }
+.mm-spinner svg { flex: none; overflow: visible; }
+.mm-spinner-still { animation: mm-pulse 1.6s ease-in-out infinite; }
+@keyframes mm-pulse { 50% { opacity: 0.45; } }
 .map-canvas { height: 340px; border-radius: 10px; border: 1px solid var(--rule); z-index: 0; }
 .location-map.picking .map-canvas { cursor: crosshair; outline: 3px solid var(--rope); outline-offset: -1px; }
 .location-map.picking .leaflet-grab { cursor: crosshair; }

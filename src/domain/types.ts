@@ -119,7 +119,7 @@ export interface CragRecord {
   id: string;
   /** The main name, in the local language. */
   name: string;
-  /** The name in other languages, by language code: { en: 'Ein Prat', ar: '…' }. */
+  /** The name in other languages, by language code: { en: '…', ar: '…' }. */
   names?: Record<string, string>;
   /** Other names climbers use for it, in any language. */
   aliases?: string[];

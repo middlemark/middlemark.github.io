@@ -162,7 +162,7 @@ export const he: Messages = {
   trip: {
     name: 'שם הטיול',
     crag: 'אתר / מסלול',
-    cragPlaceholder: 'למשל עין פרת, מסלול השפיץ',
+    cragPlaceholder: 'שם האתר או המסלול',
     date: 'תאריך',
     duration: 'משך (שעות)',
     maxRappel: 'גלישה מרבית (מ׳)',

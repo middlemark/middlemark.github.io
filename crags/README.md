@@ -19,12 +19,13 @@ tool can open them. Each crag is one `Feature`:
     {
       "type": "Feature",
       "id": "cr_3k9x2m1p7q",
-      "geometry": { "type": "Point", "coordinates": [35.30156, 31.834] },
+      "geometry": { "type": "Point", "coordinates": [35.0, 32.0] },
       "properties": {
-        "name": "עין פרת",
-        "altName": "Ein Prat",
+        "name": "קיר לדוגמה",
+        "names": { "en": "Example Wall", "ar": "…" },
+        "aliases": ["Other name climbers use"],
         "country": "IL",
-        "parking": [35.2871, 31.8282],
+        "parking": [35.001, 31.999],
         "maxRappelM": 30,
         "approachMin": 20,
         "access": "Nature reserve: entrance fee, closed on …",
@@ -42,6 +43,9 @@ tool can open them. Each crag is one `Feature`:
   point given to rescue services, so it must be accurate. It may be `null` when only the
   parking is known.
 - `properties.parking` is the parking / trailhead.
+- `name` is the main name, in the local language. `names` holds the name in other languages
+  by language code; `aliases` lists other names climbers use. All of them are searchable.
+- The coordinates above are placeholders, not a real crag.
 - Coordinates are `[longitude, latitude]` (GeoJSON order), WGS84, at most 6 decimals.
 - `id` is stable. A file with the same `id` **updates** that crag; keep it when correcting
   an entry.

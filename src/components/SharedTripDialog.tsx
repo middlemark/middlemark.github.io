@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState } from 'react';
+import type { TripPlan } from '../domain/types';
+import { useT } from '../i18n';
+import { tripFromHash } from '../share/link';
+import { useStore } from '../state/store';
+import { useUI } from '../state/uiContext';
+
+/** Drops the trip from the address bar, so a reload or a bookmark doesn't offer it again. */
+const clearHash = () => history.replaceState(null, '', window.location.pathname + window.location.search);
+
+/**
+ * Opened from a shared trip link (…#trip=…): shows what was shared and adds it as a new trip
+ * only when the person agrees.
+ */
+export function SharedTripDialog() {
+  const { dispatch } = useStore();
+  const { toast } = useUI();
+  const m = useT();
+  const H = m.header;
+  const ref = useRef<HTMLDialogElement>(null);
+  const [shared, setShared] = useState<TripPlan | null>(null);
+
+  useEffect(() => {
+    const read = () => {
+      try {
+        const trip = tripFromHash(window.location.hash);
+        if (trip) setShared(trip);
+      } catch {
+        toast(H.sharedBroken);
+        clearHash();
+      }
+    };
+    read();
+    // A link pasted into the address bar of an open tab only changes the hash.
+    window.addEventListener('hashchange', read);
+    return () => window.removeEventListener('hashchange', read);
+  }, [toast, H.sharedBroken]);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (shared && d && !d.open) d.showModal();
+  }, [shared]);
+
+  if (!shared) return null;
+  const close = () => {
+    clearHash();
+    setShared(null);
+  };
+  const add = () => {
+    dispatch({ type: 'trip/import', trip: shared });
+    toast(H.sharedAdded);
+    close();
+  };
+
+  return (
+    <dialog ref={ref} className="locker shared-trip" onClose={close} onCancel={close}>
+      <header>
+        <h2>{H.sharedTitle}</h2>
+        <button className="icon" aria-label={m.common.close} onClick={close}>
+          ×
+        </button>
+      </header>
+      <div className="shared-card">
+        <b>{shared.name}</b>
+        <small>{H.sharedMeta(shared.date, shared.crag, shared.partySize)}</small>
+      </div>
+      <p className="locker-intro">{H.sharedIntro}</p>
+      <div className="shared-actions">
+        <button onClick={close}>{m.common.cancel}</button>
+        <button className="primary" autoFocus onClick={add}>
+          {H.sharedAdd}
+        </button>
+      </div>
+    </dialog>
+  );
+}

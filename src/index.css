@@ -423,6 +423,10 @@ details:not([open]) > summary .chev::after { content: '▸'; }
   background: var(--card); color: var(--ink); box-shadow: 0 20px 60px #0005;
 }
 .locker::backdrop { background: #1f2a26aa; }
+.shared-trip { width: min(480px, 94vw); }
+.shared-card { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); margin: 4px 0 12px; }
+.shared-card small { color: var(--ink-2); }
+.shared-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .locker > header { position: sticky; top: 0; background: var(--card); display: flex; align-items: center; justify-content: space-between; padding: 14px 0 6px; z-index: 1; }
 .locker h2 { margin: 0; }
 .locker-intro { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }

@@ -1,6 +1,7 @@
 import { download } from '../export/download';
 import { tripSummary } from '../export/summary';
 import { tripToFile } from '../persistence/storage';
+import { LONG_LINK, tripForSharing, tripLink } from '../share/link';
 import { useT } from '../i18n';
 import { useTripView } from '../state/tripContext';
 import { useUI } from '../state/uiContext';
@@ -16,7 +17,7 @@ const MIME: Record<Format, string> = {
 };
 
 export function ExportMenu() {
-  const { trip, types } = useTripView();
+  const { trip, types, library } = useTripView();
   const { toast } = useUI();
   const m = useT();
   const E = m.export;
@@ -43,6 +44,33 @@ export function ExportMenu() {
     }
   };
 
+  /** The trip as a link, for Telegram, Signal, WhatsApp or email: the share sheet on phones, the clipboard elsewhere. */
+  const shareLink = async () => {
+    const url = tripLink(trip, library);
+    if (url.length > LONG_LINK) toast(E.longLink);
+    try {
+      if (navigator.share) await navigator.share({ title: trip.name, text: E.linkText(trip.name), url });
+      else {
+        await navigator.clipboard.writeText(url);
+        toast(E.linkCopied);
+      }
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') return;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast(E.linkCopied);
+      } catch {
+        window.prompt(E.copyThisLink, url);
+      }
+    }
+  };
+
+  const telegram = () => {
+    const url = tripLink(trip, library);
+    const href = `https://t.me/share/url?${new URLSearchParams({ url, text: E.linkText(trip.name) })}`;
+    window.open(href, '_blank', 'noopener');
+  };
+
   return (
     <div className="split">
       <button className="primary" onClick={() => spreadsheet('xlsx')}>
@@ -60,6 +88,15 @@ export function ExportMenu() {
               <b>{E.ods}</b>
               <small>{E.odsHint}</small>
             </button>
+            <span className="menu-label">{E.share}</span>
+            <button role="menuitem" onClick={() => (close(), shareLink())}>
+              <b>{E.shareLink}</b>
+              <small>{E.shareLinkHint}</small>
+            </button>
+            <button role="menuitem" onClick={() => (close(), telegram())}>
+              <b>{E.telegram}</b>
+              <small>{E.telegramHint}</small>
+            </button>
             <span className="menu-label">{E.other}</span>
             <button role="menuitem" onClick={() => (close(), window.print())}>
               <b>{E.print}</b>
@@ -69,7 +106,7 @@ export function ExportMenu() {
               <b>{E.summary}</b>
               <small>{E.summaryHint}</small>
             </button>
-            <button role="menuitem" onClick={() => (close(), download(`${slug(trip.name)}.middlemark.json`, tripToFile(trip), 'application/json'))}>
+            <button role="menuitem" onClick={() => (close(), download(`${slug(trip.name)}.middlemark.json`, tripToFile(tripForSharing(trip, library)), 'application/json'))}>
               <b>{E.tripFile}</b>
               <small>{E.tripFileHint}</small>
             </button>

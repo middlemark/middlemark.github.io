@@ -15,6 +15,7 @@ import { LineDrawer } from './components/LineDrawer';
 import { PackView } from './components/PackView';
 import { GearLocker, LockerDatalists } from './components/GearLocker';
 import { PrintSheet } from './components/PrintSheet';
+import { SharedTripDialog } from './components/SharedTripDialog';
 import { I18nContext, loadLocale, MESSAGES, saveLocale, type Locale } from './i18n';
 
 const SECTIONS: SectionId[] = ['sport', 'multipitch', 'shared'];
@@ -107,6 +108,7 @@ export default function App() {
             </div>
           )}
           {lockerOpen && <GearLocker onClose={() => setLockerOpen(false)} />}
+          <SharedTripDialog />
           <LockerDatalists />
           <PrintSheet />
         </UIContext.Provider>

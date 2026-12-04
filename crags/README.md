@@ -61,30 +61,43 @@ You don't need to write this by hand: create or edit crags in the app
    - **Email the maintainer**: opens your mail app with the crag in the message
      (larger submissions are downloaded so you can attach them).
    - **Download crag file**, then open a pull request or email it yourself.
-3. The maintainer merges it into the country file (e.g. `il.geojson`).
+3. A pull request is merged into the country file (e.g. `il.geojson`) automatically;
+   an emailed file is merged by the maintainer.
 
 Only submit points you or your friends recorded yourselves. Don't copy coordinates or
 descriptions from guidebooks, 27 Crags, theCrag, Mountain Project or club websites;
 they are copyrighted.
 
-## Merging submissions (maintainer)
+## Merging submissions
 
-Put the submitted file in this folder (or anywhere) and run:
+**Automatically:** when a pull request adds a crag file to this folder, the
+`Crag submissions` GitHub Actions workflow (`.github/workflows/crags.yml`) merges it
+inside the pull request:
+
+- Each crag goes to `<country>.geojson`, the country found from its coordinates
+  (offline borders from `@rapideditor/country-coder`, the ones the OpenStreetMap iD
+  editor uses).
+- The submitted file is removed.
+- The crag tests check the result.
+- The workflow comments a summary. Review its commit, then merge the pull request.
+
+GitHub's built-in token can't push to a contributor's fork. For pull requests from
+forks, add a `CRAGS_PUSH_TOKEN` repository secret that can push there. Without it,
+the workflow still checks the submission and comments the command to run locally.
+
+**By hand:**
 
 ```sh
-npm run crags:merge -- crags/mearat-kabara-2026-12-03.geojson --dry-run   # preview
-npm run crags:merge -- crags/mearat-kabara-2026-12-03.geojson --into il   # merge
+npm run crags:merge -- crags/some-wall-2026-12-03.geojson --dry-run   # preview
+npm run crags:merge -- crags/some-wall-2026-12-03.geojson             # merge
 ```
 
-- Each crag goes to `<country>.geojson` from its `country` field. Crags without one need
-  `--into <country>` and get that country.
+- `--into <country>` puts every crag in that country's file instead.
 - Crags are matched by `id`: a known id updates the crag, a new id adds it.
 - Private crags are refused.
 - The submitted file is deleted after merging (`--keep` keeps it).
-- Run `npm test` afterwards: it checks every file and fails on duplicate ids, so a
-  submission left next to the country file is caught.
 
-
+## Private crags
 
 Crags never leave your device unless you share them. To share with friends only, use
 **Share… → Send to friends**: the file goes directly to them (WhatsApp, Signal, email…)

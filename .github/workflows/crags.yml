@@ -1,0 +1,135 @@
+# Merges crag submissions inside their pull request, so what is reviewed is what lands on main.
+#
+# A pull request that adds a crag file (anything in crags/ other than the country files such as
+# il.geojson) gets a commit from this workflow: the crags are merged into crags/<country>.geojson,
+# chosen by their coordinates, and the submitted file is removed. The result is checked with the
+# test suite and summarized in a comment.
+#
+# Safety: this runs with write access (pull_request_target), so it only ever runs code from the
+# base branch. The pull request's files are read as data by the base branch's crag reader.
+#
+# Pull requests from forks: GitHub's built-in token can't push to a fork. Add a repository secret
+# CRAGS_PUSH_TOKEN (a token that can push to contributors' forks, with "Allow edits by
+# maintainers" left on) to commit there too; without it the workflow still checks the
+# submission and comments the command to run locally.
+name: Crag submissions
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+    paths: ['crags/**']
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: crags-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the base branch (trusted code)
+        uses: actions/checkout@v5
+        with:
+          path: base
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Check out the pull request (data only, never run)
+        uses: actions/checkout@v5
+        with:
+          path: pr
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.CRAGS_PUSH_TOKEN || github.token }}
+
+      - name: Stop if the branch moved on
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: test "$(git -C pr rev-parse HEAD)" = "$HEAD_SHA" || { echo "A newer commit will run this again."; exit 1; }
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: base/package-lock.json
+
+      - name: Install
+        working-directory: base
+        run: npm ci
+
+      - name: Find submitted crag files
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | select(.status != "removed") | .filename' > changed.txt
+          grep -E '^crags/[^/]+\.geojson$' changed.txt | grep -Ev '^crags/[a-z]{2}\.geojson$' > submissions.txt || true
+          echo "count=$(wc -l < submissions.txt)" >> "$GITHUB_OUTPUT"
+          cat submissions.txt
+
+      - name: Merge submissions into the country files
+        if: steps.files.outputs.count != '0'
+        run: |
+          # Start from the country files as the pull request has them.
+          rm -f base/crags/??.geojson
+          cp pr/crags/??.geojson base/crags/ 2>/dev/null || true
+          mapfile -t files < <(sed 's|^|../pr/|' submissions.txt)
+          cd base
+          set +e
+          node scripts/merge-crags.mjs "${files[@]}" > ../merge.txt 2>&1
+          status=$?
+          cat ../merge.txt
+          exit $status
+
+      - name: Check every crag file
+        working-directory: base
+        run: |
+          [ "${{ steps.files.outputs.count }}" != "0" ] || { rm -f crags/??.geojson; cp ../pr/crags/*.geojson crags/ 2>/dev/null || true; }
+          npx vitest run src/crags 2>&1 | tee ../tests.txt
+
+      - name: Commit the merge to the pull request
+        id: push
+        if: steps.files.outputs.count != '0'
+        continue-on-error: true
+        run: |
+          cp base/crags/??.geojson pr/crags/
+          cd pr
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898283+github-actions[bot]@users.noreply.github.com'
+          git add -A crags
+          git diff --cached --quiet && exit 0
+          git commit -m 'Merge crag submission into the community list'
+          git push
+
+      - name: Comment the result
+        if: always() && steps.files.outputs.count != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          PUSHED: ${{ steps.push.outcome }}
+        run: |
+          {
+            if [ "$PUSHED" = success ]; then
+              echo '### Crag submission merged'
+              echo 'The crags were added to their country files in a commit on this branch. Review that commit, then merge.'
+            else
+              echo '### Crag submission not merged automatically'
+              echo 'Fix the problems below, or merge it locally:'
+              echo
+              echo '```sh'
+              echo "npm run crags:merge -- $(tr '\n' ' ' < submissions.txt)"
+              echo '```'
+            fi
+            echo
+            echo '```'
+            cat merge.txt 2>/dev/null
+            echo '```'
+          } > comment.md
+          gh pr comment "$PR" --repo "$REPO" --body-file comment.md

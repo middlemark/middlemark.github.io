@@ -1,3 +1,5 @@
+import { MiddlemarkSpinner } from './MiddlemarkLogo';
+import { otherNames } from '../crags/names';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { GeoPoint, TripLocation } from '../domain/types';
 import { distanceM, formatPoint, navLinks, parseLocation } from '../geo/parse';
@@ -320,7 +322,7 @@ export function LocationPanel() {
                 <li key={c.id}>
                   <div>
                     <b>{c.name}</b>
-                    <small>{[c.altName, c.notes].filter(Boolean).join(' · ')}</small>
+                    <small>{[...otherNames(c), c.notes].filter(Boolean).join(' · ')}</small>
                   </div>
                   <button className="primary" onClick={() => openCrag(c)}>
                     {m.locker.useCrag}

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { CragRecord } from '../domain/types';
 import { formatPoint } from '../geo/parse';
-import { useT } from '../i18n';
+import { cragTitle, otherNames } from '../crags/names';
+import { useI18n, useT } from '../i18n';
 import { useStore } from '../state/store';
 import { useUI } from '../state/uiContext';
 
@@ -59,7 +60,7 @@ export function CragBrowser({ community, onOpen }: { community: CragRecord[]; on
 function CragList({ crags, onOpen, manage }: { crags: CragRecord[]; onOpen: (crag: CragRecord) => void; manage?: boolean }) {
   const { dispatch } = useStore();
   const { toast } = useUI();
-  const m = useT();
+  const { m, locale } = useI18n();
   const C = m.crags;
   return (
     <ul className="place-results">
@@ -69,8 +70,8 @@ function CragList({ crags, onOpen, manage }: { crags: CragRecord[]; onOpen: (cra
           <li key={c.id} className={c.archived ? 'archived' : ''}>
             <div>
               <b>
-                {c.name}
-                {c.altName && <span className="alt"> · {c.altName}</span>}
+                {cragTitle(c, locale)}
+                {otherNames(c, locale).length > 0 && <span className="alt"> · {otherNames(c, locale).join(' · ')}</span>}
               </b>
               <small>
                 {[c.verified ? C.verifiedOn(c.verified) : C.unverified, c.private ? `🔒 ${C.private}` : ''].filter(Boolean).join(' · ')}

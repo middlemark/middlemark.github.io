@@ -1,10 +1,12 @@
+import { MiddlemarkSpinner } from './MiddlemarkLogo';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { loadCommunityCrags } from '../crags/community';
 import { mergeCrags, parseCragFile } from '../crags/format';
+import { cragTitle, languageName, NAME_LANGUAGES, otherNames } from '../crags/names';
 import type { CragRecord, GeoPoint } from '../domain/types';
 import { uid } from '../engine/allocation';
 import { formatPoint, parseLocation } from '../geo/parse';
-import { useT } from '../i18n';
+import { useI18n, useT } from '../i18n';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { useUI } from '../state/uiContext';
@@ -157,7 +159,7 @@ export function CragManager({ onUse }: { onUse: () => void }) {
 }
 
 function CragRow({ crag: c, checked, onCheck, children }: { crag: CragRecord; checked?: boolean; onCheck?: () => void; children: React.ReactNode }) {
-  const m = useT();
+  const { m, locale } = useI18n();
   const C = m.crags;
   const at = c.base ?? c.parking;
   return (
@@ -165,8 +167,8 @@ function CragRow({ crag: c, checked, onCheck, children }: { crag: CragRecord; ch
       {onCheck ? <input type="checkbox" aria-label={c.name} checked={checked} onChange={onCheck} /> : <span />}
       <div className="crag-info">
         <b>
-          {c.name}
-          {c.altName && <span className="alt"> · {c.altName}</span>}
+          {cragTitle(c, locale)}
+          {otherNames(c, locale).length > 0 && <span className="alt"> · {otherNames(c, locale).join(' · ')}</span>}
         </b>
         <small>
           {c.country && <span className="tag">{c.country}</span>}
@@ -190,6 +192,7 @@ function CragEditor({ crag, onDone }: { crag: CragRecord; onDone: () => void }) 
   const m = useT();
   const C = m.crags;
   const [draft, setDraft] = useState<CragRecord>(crag);
+  const [aliasText, setAliasText] = useState((crag.aliases ?? []).join(', '));
   const [picking, setPicking] = useState<PointKind | null>(null);
   const [mapOpen, setMapOpen] = useState(!!(crag.base || crag.parking));
   const [focus, setFocus] = useState<{ point: GeoPoint; key: number }>();
@@ -209,7 +212,8 @@ function CragEditor({ crag, onDone }: { crag: CragRecord; onDone: () => void }) 
     const name = draft.name.trim();
     if (!name) return toast(C.needName);
     if (!draft.base && !draft.parking) return toast(C.needPoint);
-    dispatch({ type: 'crag/put', crag: { ...draft, name, country: draft.country?.trim().toUpperCase() || undefined, updatedAt: Date.now() } });
+    const names = Object.fromEntries(Object.entries(draft.names ?? {}).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+    dispatch({ type: 'crag/put', crag: { ...draft, name, names: Object.keys(names).length ? names : undefined, aliases: draft.aliases?.length ? draft.aliases : undefined, country: draft.country?.trim().toUpperCase() || undefined, updatedAt: Date.now() } });
     toast(C.saved(name));
     onDone();
   };
@@ -222,9 +226,17 @@ function CragEditor({ crag, onDone }: { crag: CragRecord; onDone: () => void }) 
           <span>{C.name}</span>
           <input autoFocus required value={draft.name} onChange={(e) => set({ name: e.target.value })} />
         </label>
+        <NamesField names={draft.names} onChange={(names) => set({ names })} />
         <label className="field span-2">
-          <span>{C.altName}</span>
-          <input value={draft.altName ?? ''} onChange={(e) => set({ altName: e.target.value })} />
+          <span>{C.aliases}</span>
+          <input
+            value={aliasText}
+            placeholder={C.aliasesHint}
+            onChange={(e) => {
+              setAliasText(e.target.value);
+              set({ aliases: e.target.value.split(/[,،]/).map((a) => a.trim()).filter(Boolean) });
+            }}
+          />
         </label>
         <label className="field">
           <span>{C.country}</span>
@@ -403,5 +415,44 @@ function PointField({
         )}
       </div>
     </div>
+  );
+}
+
+/** The crag's name in other languages: one row per language, with a language picker. */
+function NamesField({ names = {}, onChange }: { names?: Record<string, string>; onChange: (names: Record<string, string>) => void }) {
+  const { m, locale } = useI18n();
+  const C = m.crags;
+  const entries = Object.entries(names);
+  const unused = NAME_LANGUAGES.filter((l) => !(l in names));
+  const rename = (from: string, to: string) => onChange(Object.fromEntries(entries.map(([k, v]) => [k === from ? to : k, v])));
+  return (
+    <fieldset className="field span-2 crag-names">
+      <legend>{C.otherLanguages}</legend>
+      {entries.map(([lang, value]) => (
+        <div className="crag-name-row" key={lang}>
+          <select aria-label={C.language} value={lang} onChange={(e) => rename(lang, e.target.value)}>
+            {[lang, ...unused].map((l) => (
+              <option key={l} value={l}>
+                {languageName(l, locale)}
+              </option>
+            ))}
+          </select>
+          <input
+            aria-label={C.nameIn(languageName(lang, locale))}
+            dir="auto"
+            value={value}
+            onChange={(e) => onChange({ ...names, [lang]: e.target.value })}
+          />
+          <button type="button" className="icon" aria-label={C.removeName} onClick={() => onChange(Object.fromEntries(entries.filter(([k]) => k !== lang)))}>
+            ×
+          </button>
+        </div>
+      ))}
+      {unused.length > 0 && (
+        <button type="button" className="link-btn" onClick={() => onChange({ ...names, [unused.find((l) => l !== locale) ?? unused[0]]: '' })}>
+          + {C.addLanguage}
+        </button>
+      )}
+    </fieldset>
   );
 }

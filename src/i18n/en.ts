@@ -33,7 +33,7 @@ export const en = {
     multipitch: { title: 'Multipitch & Self-Rappel', scope: 'Per person' },
     shared: { title: 'Shared Equipment', scope: 'Per team' },
   },
-  domains: { climbing: 'Climbing Equipment', outdoor: 'General Outdoor Equipment' },
+  domains: { climbing: 'Climbing Equipment', outdoor: 'General Outdoor Equipment', food: 'Food & Water' },
   units: {
     count: { label: 'Quantity (count)', short: '×', word: 'count' },
     liters: { label: 'Volume (liters)', short: 'L', word: 'L' },
@@ -156,7 +156,7 @@ export const en = {
     alerts: (n: number) => `${n} ${plural(n, 'alert', 'alerts')}`,
     noAlerts: '✓ No alerts',
     filter: 'View filter',
-    filters: { all: 'All gear', climbing: 'Climbing', outdoor: 'Outdoor' },
+    filters: { all: 'All gear', climbing: 'Climbing', outdoor: 'Outdoor', food: 'Food & water' },
     alertList: 'Safety and logistics alerts',
   },
 

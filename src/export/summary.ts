@@ -1,6 +1,6 @@
 import { safeUrl } from '../domain/links';
 import { formatDate } from '../i18n/date';
-import type { ChecklistLine, EquipmentType, SectionId, SubDomain, TripPlan } from '../domain/types';
+import { SUB_DOMAINS, type ChecklistLine, type EquipmentType, type SectionId, type TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
 import { formatDms, formatPoint, navLinks } from '../geo/parse';
 import { attrText, carrierText, formatAlert, qtyText, typeText, type Messages } from '../i18n';
@@ -38,7 +38,7 @@ export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>, m
   }
 
   const sections: SectionId[] = ['sport', 'multipitch', 'shared'];
-  const domains: SubDomain[] = ['climbing', 'outdoor'];
+  const domains = SUB_DOMAINS;
   for (const s of sections) {
     if (!trip.sections[s]) continue;
     out.push('', `== ${m.sections[s].title.toUpperCase()} ==`);

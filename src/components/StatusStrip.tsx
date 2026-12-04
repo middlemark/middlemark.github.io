@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import type { ViewFilter } from '../domain/types';
+import { SUB_DOMAINS, type ViewFilter } from '../domain/types';
 import { useT } from '../i18n';
 import { useTripView } from '../state/tripContext';
 import { useUI } from '../state/uiContext';
 import { AlertList } from './AlertList';
 
-const FILTERS: ViewFilter[] = ['all', 'climbing', 'outdoor'];
+const FILTERS: ViewFilter[] = ['all', ...SUB_DOMAINS];
 
 export function StatusStrip() {
   const { trip, analysis } = useTripView();

@@ -24,8 +24,8 @@ const defs: Def[] = [
 
   // ── 1. Sport Climbing · General Outdoor ────────────────────────
   { id: 'approach-shoes', label: 'Approach Shoes', section: 'sport', subDomain: 'outdoor', allocation: 'perPerson', unit: 'count', defaultQty: 1, verify: 'Heel loop intact (clips to harness)' },
-  { id: 'water', label: 'Personal Water', section: 'sport', subDomain: 'outdoor', allocation: 'perPerson', unit: 'liters', defaultQty: 1.5, hint: 'Name = container (e.g. 1.5L bladder)' },
-  { id: 'snacks', label: 'Snacks & Fuel', section: 'sport', subDomain: 'outdoor', allocation: 'perPerson', unit: 'kcal', defaultQty: 600, hint: 'Name = items, qty = calories' },
+  { id: 'water', label: 'Personal Water', section: 'sport', subDomain: 'food', allocation: 'perPerson', unit: 'liters', defaultQty: 1.5, hint: 'Name = container (e.g. 1.5L bladder)' },
+  { id: 'snacks', label: 'Snacks & Fuel', section: 'sport', subDomain: 'food', allocation: 'perPerson', unit: 'kcal', defaultQty: 600, hint: 'Name = items, qty = calories' },
   { id: 'sun-layers', label: 'Sun / Weather Layers', section: 'sport', subDomain: 'outdoor', allocation: 'perPerson', unit: 'count', defaultQty: 1 },
 
   // ── 2. Multipitch & Self-Rappel · Climbing ─────────────────────
@@ -44,8 +44,8 @@ const defs: Def[] = [
   { id: 'headlamp', label: 'Headlamp', section: 'multipitch', subDomain: 'outdoor', allocation: 'perPerson', unit: 'count', defaultQty: 1, verify: 'Batteries charged & lockout on', critical: true },
   { id: 'knife', label: 'Climbing Knife', section: 'multipitch', subDomain: 'outdoor', allocation: 'perPerson', unit: 'count', defaultQty: 1 },
   { id: 'whistle', label: 'Pealess Whistle', section: 'multipitch', subDomain: 'outdoor', allocation: 'perPerson', unit: 'count', defaultQty: 1 },
-  { id: 'mp-water', label: 'Extra Multipitch Water', section: 'multipitch', subDomain: 'outdoor', allocation: 'perPerson', unit: 'liters', defaultQty: 1, hint: 'Name = container' },
-  { id: 'mp-snacks', label: 'Compact High-Calorie Snacks', section: 'multipitch', subDomain: 'outdoor', allocation: 'perPerson', unit: 'kcal', defaultQty: 500 },
+  { id: 'mp-water', label: 'Extra Multipitch Water', section: 'multipitch', subDomain: 'food', allocation: 'perPerson', unit: 'liters', defaultQty: 1, hint: 'Name = container' },
+  { id: 'mp-snacks', label: 'Compact High-Calorie Snacks', section: 'multipitch', subDomain: 'food', allocation: 'perPerson', unit: 'kcal', defaultQty: 500 },
   { id: 'shell', label: 'Wind / Rain Shell', section: 'multipitch', subDomain: 'outdoor', allocation: 'perPerson', unit: 'count', defaultQty: 1 },
 
   // ── 3. Shared Equipment · Climbing ─────────────────────────────
@@ -59,8 +59,8 @@ const defs: Def[] = [
   { id: 'stick-clip', label: 'Stick Clip', section: 'shared', subDomain: 'outdoor', allocation: 'shared', unit: 'count', defaultQty: 1, conditional: true },
   { id: 'first-aid', label: 'Compact First-Aid Kit', section: 'shared', subDomain: 'outdoor', allocation: 'shared', unit: 'count', defaultQty: 1 },
   { id: 'topo', label: 'Route Topo (offline + printed)', section: 'shared', subDomain: 'outdoor', allocation: 'shared', unit: 'count', defaultQty: 1, verify: 'Saved offline & printed copy packed' },
-  { id: 'reserve-water', label: 'Shared Reserve Water', section: 'shared', subDomain: 'outdoor', allocation: 'shared', unit: 'liters', defaultQty: 1 },
-  { id: 'team-snacks', label: 'Team Snacks', section: 'shared', subDomain: 'outdoor', allocation: 'shared', unit: 'kcal', defaultQty: 800 },
+  { id: 'reserve-water', label: 'Shared Reserve Water', section: 'shared', subDomain: 'food', allocation: 'shared', unit: 'liters', defaultQty: 1 },
+  { id: 'team-snacks', label: 'Team Snacks', section: 'shared', subDomain: 'food', allocation: 'shared', unit: 'kcal', defaultQty: 800 },
 ];
 
 export const BUILTIN_TYPES: EquipmentType[] = defs.map((d) => ({ ...d, builtin: true }));

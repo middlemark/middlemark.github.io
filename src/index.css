@@ -11,6 +11,7 @@
   --rope-soft: #fff0e6;
   --moss: #3f7a4a;
   --moss-soft: #ebf4ea;
+  --food: #0b7285;
   --ok: #2b8a3e;
   --ok-soft: #e9f6ec;
   --warn: #b26a00;
@@ -246,9 +247,12 @@ details:not([open]) > summary .chev::after { content: '▸'; }
 .matrix-climbing h3::before { background: var(--rope); }
 .matrix-outdoor h3 { color: var(--moss); }
 .matrix-outdoor h3::before { background: var(--moss); }
+.matrix-food h3 { color: var(--food); }
+.matrix-food h3::before { background: var(--food); }
 /* Item buttons take their section's color, so they read as buttons that belong to it. */
 .matrix-climbing { --tone: var(--rope); }
 .matrix-outdoor { --tone: var(--moss); }
+.matrix-food { --tone: var(--food); }
 .matrix .row-label { border-color: color-mix(in srgb, var(--tone, var(--rule)) 55%, transparent); background: color-mix(in srgb, var(--tone, var(--card)) 6%, var(--card)); }
 .matrix .row-label:hover { border-color: var(--tone, var(--rule)); background: color-mix(in srgb, var(--tone, var(--card)) 14%, var(--card)); }
 .matrix .row-label .row-open { color: var(--tone, var(--ink-3)); }
@@ -381,6 +385,7 @@ details:not([open]) > summary .chev::after { content: '▸'; }
 .pack-group h3 small { font-weight: 600; color: var(--ink-3); letter-spacing: 0.04em; }
 .pack-climbing h3 { color: var(--rope); }
 .pack-outdoor h3 { color: var(--moss); }
+.pack-food h3 { color: var(--food); }
 .pack-group.unassigned { border-color: #f0d79c; background: var(--warn-soft); }
 .pack-group.unassigned h3 { color: var(--warn); }
 .pack-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 16px; border-top: 1px solid var(--rule-2); }

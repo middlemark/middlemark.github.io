@@ -3,13 +3,15 @@
 import type { TripLink } from './links';
 
 export type SectionId = 'sport' | 'multipitch' | 'shared';
-export type SubDomain = 'climbing' | 'outdoor';
+export type SubDomain = 'climbing' | 'outdoor' | 'food';
+/** Gear groups inside each section, in display order. */
+export const SUB_DOMAINS: SubDomain[] = ['climbing', 'outdoor', 'food'];
 export type Allocation = 'perPerson' | 'shared';
 export type Unit = 'count' | 'liters' | 'kcal';
 export type Role = 'leader' | 'second';
 export type BoltingStyle = 'bolted' | 'mixed' | 'trad';
 export type PartySize = 2 | 3;
-export type ViewFilter = 'all' | 'climbing' | 'outdoor';
+export type ViewFilter = 'all' | SubDomain;
 
 /** Climber slot ids are fixed; party size decides which slots are active. */
 export const CLIMBER_SLOTS = ['c1', 'c2', 'c3'] as const;

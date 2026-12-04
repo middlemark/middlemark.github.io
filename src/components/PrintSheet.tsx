@@ -1,12 +1,11 @@
 import { safeUrl } from '../domain/links';
 import { formatDate } from '../i18n/date';
-import type { SectionId, SubDomain } from '../domain/types';
+import { SUB_DOMAINS, type SectionId } from '../domain/types';
 import { attrText, carrierText, formatAlert, qtyText, typeText, useI18n } from '../i18n';
 import { formatDms, formatPoint } from '../geo/parse';
 import { useTripView } from '../state/tripContext';
 
 const SECTIONS: SectionId[] = ['sport', 'multipitch', 'shared'];
-const DOMAINS: SubDomain[] = ['climbing', 'outdoor'];
 
 /** Print-only, crag-ready checklist. Respects the current view filter. */
 export function PrintSheet() {
@@ -18,7 +17,7 @@ export function PrintSheet() {
     return href ? [{ label: l.label?.trim(), href }] : [];
   });
   const { rows, totals, alerts, climbers, readiness } = analysis;
-  const domains = DOMAINS.filter((d) => filter === 'all' || filter === d);
+  const domains = SUB_DOMAINS.filter((d) => filter === 'all' || filter === d);
 
   return (
     <article className="print-sheet print-only">

@@ -1,4 +1,4 @@
-import type { SectionId, SubDomain } from '../domain/types';
+import { SUB_DOMAINS, type SectionId } from '../domain/types';
 import { useT } from '../i18n';
 import { counts, isReady } from '../engine/rules';
 import { useStore } from '../state/store';
@@ -6,7 +6,6 @@ import { useTripView } from '../state/tripContext';
 import { useUI } from '../state/uiContext';
 import { GearMatrix } from './GearMatrix';
 
-const DOMAINS: SubDomain[] = ['climbing', 'outdoor'];
 const INDEX: Record<SectionId, number> = { sport: 1, multipitch: 2, shared: 3 };
 
 export function SectionPanel({ section }: { section: SectionId }) {
@@ -20,7 +19,7 @@ export function SectionPanel({ section }: { section: SectionId }) {
   const rows = analysis.rows.filter((r) => r.type.section === section && counts(r, analysis.totals));
   const done = rows.filter((r) => isReady(r.line, r.type)).length;
   const pct = rows.length ? Math.round((done / rows.length) * 100) : 100;
-  const domains = DOMAINS.filter((d) => filter === 'all' || filter === d);
+  const domains = SUB_DOMAINS.filter((d) => filter === 'all' || filter === d);
 
   return (
     <details className={`card section section-${section} ${enabled ? '' : 'disabled'}`} open={enabled}>

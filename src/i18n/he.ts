@@ -34,7 +34,7 @@ export const he: Messages = {
     multipitch: { title: "מולטיפיץ' וגלישה עצמית", scope: 'אישי' },
     shared: { title: 'ציוד משותף', scope: 'לצוות' },
   },
-  domains: { climbing: 'ציוד טיפוס', outdoor: 'ציוד שטח כללי' },
+  domains: { climbing: 'ציוד טיפוס', outdoor: 'ציוד שטח כללי', food: 'אוכל ומים' },
   units: {
     count: { label: 'כמות (יחידות)', short: '×', word: 'יח׳' },
     liters: { label: 'נפח (ליטרים)', short: 'ל׳', word: 'ל׳' },
@@ -155,7 +155,7 @@ export const he: Messages = {
     alerts: (n) => count(n, 'התראה אחת', 'התראות'),
     noAlerts: '✓ אין התראות',
     filter: 'סינון תצוגה',
-    filters: { all: 'כל הציוד', climbing: 'טיפוס', outdoor: 'שטח' },
+    filters: { all: 'כל הציוד', climbing: 'טיפוס', outdoor: 'שטח', food: 'אוכל ומים' },
     alertList: 'התראות בטיחות ולוגיסטיקה',
   },
 

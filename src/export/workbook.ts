@@ -1,6 +1,6 @@
 import { formatDate } from '../i18n/date';
 import { linkText, safeUrl } from '../domain/links';
-import type { EquipmentType, SectionId, TripPlan } from '../domain/types';
+import { SUB_DOMAINS, type EquipmentType, type SectionId, type TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
 import { formatDms, formatPoint, navLinks } from '../geo/parse';
 import { attrText, carrierText, formatAlert, typeText, type Messages } from '../i18n';
@@ -94,7 +94,7 @@ export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentTy
     .sort(
       (a, b) =>
         SECTION_ORDER.indexOf(a.type.section) - SECTION_ORDER.indexOf(b.type.section) ||
-        a.type.subDomain.localeCompare(b.type.subDomain) ||
+        SUB_DOMAINS.indexOf(a.type.subDomain) - SUB_DOMAINS.indexOf(b.type.subDomain) ||
         (a.line.climberId ?? '').localeCompare(b.line.climberId ?? ''),
     );
   const C = S.cols;

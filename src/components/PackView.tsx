@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ChecklistLine, ClimberId, EquipmentType, SectionId, SubDomain } from '../domain/types';
+import { SUB_DOMAINS, type ChecklistLine, type ClimberId, type EquipmentType, type SectionId } from '../domain/types';
 import { counts, isReady } from '../engine/rules';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
@@ -10,7 +10,6 @@ import { initials } from './initials';
 
 type Row = { line: ChecklistLine; type: EquipmentType };
 const SECTIONS: SectionId[] = ['sport', 'multipitch', 'shared'];
-const DOMAINS: SubDomain[] = ['climbing', 'outdoor'];
 
 /** Crag mode: one climber's pack list with big tap targets. */
 export function PackView() {
@@ -76,7 +75,7 @@ export function PackView() {
       )}
 
       {SECTIONS.filter((s) => trip.sections[s]).flatMap((s) =>
-        DOMAINS.map((d) => {
+        SUB_DOMAINS.map((d) => {
           const rows = visible(mine.filter((r) => r.type.section === s && r.type.subDomain === d));
           if (!rows.length) return null;
           return (

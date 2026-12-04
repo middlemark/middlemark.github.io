@@ -3,6 +3,10 @@ import type { GeoPoint, TripLocation } from '../domain/types';
 import { distanceM, formatPoint, navLinks, parseLocation } from '../geo/parse';
 import { loadCommunityCrags } from '../crags/community';
 import { searchOpenBeta, searchPlaces, searchSaved, type PlaceResult } from '../geo/search';
+import { mergeCrags, parseCragFile } from '../crags/format';
+import { uid } from '../engine/allocation';
+import { CragBrowser } from './CragBrowser';
+import { CragShareMenu } from './CragShareMenu';
 import type { CragRecord } from '../domain/types';
 import { parseWaypoints, type Waypoint } from '../geo/waypoints';
 import { useI18n } from '../i18n';
@@ -36,6 +40,10 @@ export function LocationPanel() {
   const [mapOpen, setMapOpen] = useState(!!(loc.base || loc.parking));
   const [focus, setFocus] = useState<{ point: GeoPoint; key: number }>();
   const [fileWaypoints, setFileWaypoints] = useState<Waypoint[]>([]);
+  /** Crags from an imported crag file with several crags, to choose one. */
+  const [fileCrags, setFileCrags] = useState<CragRecord[]>([]);
+  /** Showing the full list of saved and community crags. */
+  const [browsing, setBrowsing] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [community, setCommunity] = useState<CragRecord[]>([]);
 
@@ -50,7 +58,9 @@ export function LocationPanel() {
   /** Saved crags, then community crags the user hasn't saved (a saved copy wins). */
   const offline = (q: string) => {
     const mine = new Set(state.library.crags.map((c) => c.id));
-    return [...searchSaved(q, state.library.crags), ...searchSaved(q, community.filter((c) => !mine.has(c.id)), 'community')];
+    // Archived crags stay out of search, and so do community copies of them.
+    const active = state.library.crags.filter((c) => !c.archived);
+    return [...searchSaved(q, active), ...searchSaved(q, community.filter((c) => !mine.has(c.id)), 'community')];
   };
 
   const setLocation = (patch: Partial<TripLocation>) => {
@@ -59,7 +69,8 @@ export function LocationPanel() {
   };
 
   const place = (kind: PointKind, point: GeoPoint, source: string, name?: string, fly = true) => {
-    setLocation({ [kind]: point, source });
+    // A named place from search or a file is a different crag; a corrected point is the same one.
+    setLocation({ [kind]: point, source, ...(name ? { cragId: undefined } : {}) });
     if (name && kind === 'base' && !trip.crag.trim()) dispatch({ type: 'trip/meta', patch: { crag: name } });
     setMapOpen(true);
     if (fly) setFocus({ point, key: Date.now() });
@@ -106,41 +117,90 @@ export function LocationPanel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, parsed, locale, state.library.crags, community]);
 
+  const openCrag = (crag: CragRecord) => {
+    dispatch({ type: 'trip/useCrag', crag });
+    toast(L10n.filled(crag.name));
+    const at = crag.base ?? crag.parking;
+    setMapOpen(true);
+    if (at) setFocus({ point: at, key: Date.now() });
+    setBrowsing(false);
+    setFileCrags([]);
+  };
+
   const choose = (r: PlaceResult, kind: PointKind) => {
-    if (r.saved) {
-      dispatch({ type: 'trip/useCrag', crag: r.saved });
-      toast(L10n.filled(r.saved.name));
-      setMapOpen(true);
-      setFocus({ point: r.point, key: Date.now() });
-    } else place(kind, r.point, r.source, r.name);
+    if (r.saved) openCrag(r.saved);
+    else place(kind, r.point, r.source, r.name);
     setQuery('');
     setSearch({ kind: 'idle' });
   };
 
+  /** A location file: GPX/KML waypoints to assign, or a crag file from a friend. */
   const onFile = async (file: File | undefined) => {
     if (!file) return;
-    try {
-      const points = parseWaypoints(await file.text());
+    const text = await file.text();
+    if (fileRef.current) fileRef.current.value = '';
+    if (/<(gpx|kml)\b/i.test(text)) {
+      const points = parseWaypoints(text);
       if (!points.length) toast(L10n.noPoints);
       setFileWaypoints(points);
+      return;
+    }
+    try {
+      const { crags } = parseCragFile(text);
+      if (!crags.length) return toast(L10n.noPoints);
+      // Keep what was received, so it's in "My crags" later; never overwrite newer edits.
+      const merged = mergeCrags(state.library.crags, crags);
+      dispatch({ type: 'crag/setAll', crags: merged.crags });
+      const kept = crags.map((c) => merged.crags.find((x) => x.id === c.id) ?? c);
+      if (kept.length === 1) openCrag(kept[0]);
+      else setFileCrags(kept);
     } catch {
       toast(L10n.notGeoFile);
     }
-    if (fileRef.current) fileRef.current.value = '';
   };
 
-  const savedCrag = state.library.crags.find((c) => c.name.trim().toLocaleLowerCase() === trip.crag.trim().toLocaleLowerCase());
-  const isSaved =
-    !!savedCrag && samePoint(savedCrag.base, loc.base) && samePoint(savedCrag.parking, loc.parking) && savedCrag.maxRappelM === trip.maxRappelM;
-  const saveCrag = () => {
+  /** The crag this trip's location came from: by link first, then by name. */
+  const linked =
+    state.library.crags.find((c) => c.id === loc.cragId) ??
+    community.find((c) => c.id === loc.cragId) ??
+    state.library.crags.find((c) => c.name.trim().toLocaleLowerCase() === trip.crag.trim().toLocaleLowerCase());
+  const savedCrag = linked && state.library.crags.some((c) => c.id === linked.id) ? linked : undefined;
+  const sameAsCrag = (c?: CragRecord) =>
+    !!c && c.name === trip.crag.trim() && samePoint(c.base, loc.base) && samePoint(c.parking, loc.parking) && (c.maxRappelM ?? 0) === (trip.maxRappelM || 0);
+  const isSaved = sameAsCrag(savedCrag);
+
+  /** The trip's location as a crag (keeping the linked crag's id and details), saved to My crags. */
+  const saveCrag = (): CragRecord | null => {
     const name = trip.crag.trim();
-    if (!name) return toast(L10n.needsName);
-    dispatch({
-      type: 'crag/save',
-      crag: { name, parking: loc.parking, base: loc.base, maxRappelM: trip.maxRappelM, notes: savedCrag?.notes ?? '', source: loc.source, updatedAt: Date.now() },
-    });
+    if (!name) {
+      toast(L10n.needsName);
+      return null;
+    }
+    if (savedCrag && isSaved) return savedCrag;
+    const crag: CragRecord = {
+      ...(linked ?? { notes: '' }),
+      id: linked?.id ?? uid('cr_'),
+      name,
+      base: loc.base,
+      parking: loc.parking,
+      maxRappelM: trip.maxRappelM || undefined,
+      // A crag's source says who recorded it; hand-placed points add nothing to that.
+      source: linked?.source ?? (loc.source !== 'manual' ? loc.source : undefined),
+      updatedAt: Date.now(),
+    };
+    dispatch({ type: 'crag/put', crag });
+    if (loc.cragId !== crag.id) dispatch({ type: 'trip/location', location: { ...loc, cragId: crag.id } });
     toast(L10n.savedToast(name));
+    return crag;
   };
+
+  const summary = [
+    trip.crag.trim() || m.trip.noCrag,
+    `▲ ${L10n.base}: ${loc.base ? formatPoint(loc.base) : L10n.notSet}`,
+    loc.parking ? `P ${L10n.parking} ✓` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const query_ = query.trim();
   const showLive = query_ && !parsed && query_.length >= 3;
@@ -149,138 +209,186 @@ export function LocationPanel() {
   const listed = showLive && search.kind === 'results' ? results : savedNow;
 
   return (
-    <section className="location" aria-labelledby="location-title">
-      <div className="location-head">
-        <span id="location-title" className="location-title">
-          📍 {L10n.title}
-        </span>
-        <button className={isSaved ? 'saved' : ''} disabled={!(loc.base || loc.parking)} onClick={saveCrag}>
-          {isSaved ? L10n.cragSaved : L10n.saveCrag}
-        </button>
-      </div>
-
-      <div className="location-search">
-        <label className="field">
-          <span>{L10n.search}</span>
-          <input
-            type="search"
-            value={query}
-            placeholder={L10n.searchPlaceholder}
-            autoComplete="off"
-            onChange={(e) => {
-              setQuery(e.target.value);
-              if (!e.target.value.trim()) setSearch({ kind: 'idle' });
+    <details className="card location-card" open>
+      <summary>
+        <span className="trip-title">📍 {L10n.title}</span>
+        <span className="trip-summary">{summary}</span>
+        <span className="chev" aria-hidden="true" />
+      </summary>
+      <div className="location">
+        <div className="location-head">
+          <label className="field">
+            <span>{m.trip.crag}</span>
+            <input value={trip.crag} placeholder={m.trip.cragPlaceholder} onChange={(e) => dispatch({ type: 'trip/meta', patch: { crag: e.target.value } })} />
+          </label>
+          <button className={isSaved ? 'saved' : ''} disabled={!(loc.base || loc.parking)} onClick={() => saveCrag()}>
+            {isSaved ? L10n.cragSaved : L10n.saveCrag}
+          </button>
+          <CragShareMenu
+            getCrags={() => {
+              const crag = saveCrag();
+              return crag ? [crag] : [];
             }}
+            empty={!(loc.base || loc.parking) ? L10n.shareNeedsPoint : !trip.crag.trim() ? L10n.needsName : undefined}
           />
-        </label>
-        <button onClick={() => fileRef.current?.click()}>{L10n.importFile}</button>
-        <input ref={fileRef} type="file" accept=".gpx,.kml,application/gpx+xml,application/vnd.google-earth.kml+xml" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-      </div>
+        </div>
 
-      {parsed?.kind === 'point' && (
-        <ul className="place-results">
-          <li>
-            <div>
-              <b dir="ltr">{formatPoint(parsed.point)}</b>
-              <small>{L10n.sources.manual}</small>
-            </div>
-            <PointButtons
-              onPick={(kind) => {
-                place(kind, parsed.point, 'manual');
-                setQuery('');
+        <div className="location-search">
+          <label className="field">
+            <span>{L10n.search}</span>
+            <input
+              type="search"
+              value={query}
+              placeholder={L10n.searchPlaceholder}
+              autoComplete="off"
+              onChange={(e) => {
+                setQuery(e.target.value);
+                if (!e.target.value.trim()) setSearch({ kind: 'idle' });
               }}
             />
-          </li>
-        </ul>
-      )}
-      {parsed?.kind === 'shortLink' && <p className="location-note">{L10n.shortLink}</p>}
-      {parsed?.kind === 'shortPlusCode' && <p className="location-note">{L10n.shortPlusCode}</p>}
+          </label>
+          <button aria-expanded={browsing} className={browsing ? 'on' : ''} onClick={() => setBrowsing(!browsing)}>
+            {L10n.openCrag}
+          </button>
+          <button onClick={() => fileRef.current?.click()} title={L10n.importHint}>
+            {L10n.importFile}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".gpx,.kml,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/geo+json,application/json"
+            hidden
+            onChange={(e) => onFile(e.target.files?.[0])}
+          />
+        </div>
 
-      {!parsed && query_ && (
-        <>
-          {listed.length > 0 && (
+        {parsed?.kind === 'point' && (
+          <ul className="place-results">
+            <li>
+              <div>
+                <b dir="ltr">{formatPoint(parsed.point)}</b>
+                <small>{L10n.sources.manual}</small>
+              </div>
+              <PointButtons
+                onPick={(kind) => {
+                  place(kind, parsed.point, 'manual');
+                  setQuery('');
+                }}
+              />
+            </li>
+          </ul>
+        )}
+        {parsed?.kind === 'shortLink' && <p className="location-note">{L10n.shortLink}</p>}
+        {parsed?.kind === 'shortPlusCode' && <p className="location-note">{L10n.shortPlusCode}</p>}
+
+        {!parsed && query_ && (
+          <>
+            {listed.length > 0 && (
+              <ul className="place-results">
+                {listed.map((r) => (
+                  <li key={r.id}>
+                    <div>
+                      <b>{r.name}</b>
+                      <small>
+                        {[r.detail, r.climbs ? L10n.routes(r.climbs) : '', L10n.sources[r.source] ?? r.source].filter(Boolean).join(' · ')}
+                      </small>
+                    </div>
+                    {r.saved ? (
+                      <button className="primary" onClick={() => choose(r, 'base')}>
+                        {m.locker.useCrag}
+                      </button>
+                    ) : (
+                      <PointButtons onPick={(kind) => choose(r, kind)} />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {showLive && (search.kind === 'searching' || (search.kind === 'results' && !search.done)) && <p className="location-note">{L10n.searching}</p>}
+            {showLive && search.kind === 'results' && search.failed && <p className="location-note">{L10n.searchFailed}</p>}
+            {showLive && search.kind === 'results' && search.done && !search.failed && !results.length && <p className="location-note">{L10n.noResults}</p>}
+          </>
+        )}
+
+        {browsing && !query_ && <CragBrowser community={community} onOpen={openCrag} />}
+
+        {fileCrags.length > 0 && (
+          <div className="file-points">
+            <p className="location-note">{L10n.fileCrags(fileCrags.length)}</p>
             <ul className="place-results">
-              {listed.map((r) => (
-                <li key={r.id}>
+              {fileCrags.map((c) => (
+                <li key={c.id}>
                   <div>
-                    <b>{r.name}</b>
-                    <small>
-                      {[r.detail, r.climbs ? L10n.routes(r.climbs) : '', L10n.sources[r.source] ?? r.source].filter(Boolean).join(' · ')}
-                    </small>
+                    <b>{c.name}</b>
+                    <small>{[c.altName, c.notes].filter(Boolean).join(' · ')}</small>
                   </div>
-                  {r.saved ? (
-                    <button className="primary" onClick={() => choose(r, 'base')}>
-                      {m.locker.useCrag}
-                    </button>
-                  ) : (
-                    <PointButtons onPick={(kind) => choose(r, kind)} />
-                  )}
+                  <button className="primary" onClick={() => openCrag(c)}>
+                    {m.locker.useCrag}
+                  </button>
                 </li>
               ))}
             </ul>
-          )}
-          {showLive && (search.kind === 'searching' || (search.kind === 'results' && !search.done)) && <p className="location-note">{L10n.searching}</p>}
-          {showLive && search.kind === 'results' && search.failed && <p className="location-note">{L10n.searchFailed}</p>}
-          {showLive && search.kind === 'results' && search.done && !search.failed && !results.length && <p className="location-note">{L10n.noResults}</p>}
-        </>
-      )}
+            <button onClick={() => setFileCrags([])}>{m.common.done}</button>
+          </div>
+        )}
 
-      {fileWaypoints.length > 0 && (
-        <div className="file-points">
-          <p className="location-note">{L10n.filePoints(fileWaypoints.length)}</p>
-          <ul className="place-results">
-            {fileWaypoints.map((w, i) => (
-              <li key={i}>
-                <div>
-                  <b>{w.kind === 'trackStart' ? L10n.trackStart(w.name) : w.kind === 'trackEnd' ? L10n.trackEnd(w.name) : w.name || L10n.unnamed}</b>
-                  <small dir="ltr">{formatPoint(w.point)}</small>
-                </div>
-                <PointButtons onPick={(kind) => place(kind, w.point, 'GPX', w.kind === 'waypoint' ? w.name : undefined)} />
-              </li>
-            ))}
-          </ul>
-          <button onClick={() => setFileWaypoints([])}>{m.common.done}</button>
+        {fileWaypoints.length > 0 && (
+          <div className="file-points">
+            <p className="location-note">{L10n.filePoints(fileWaypoints.length)}</p>
+            <ul className="place-results">
+              {fileWaypoints.map((w, i) => (
+                <li key={i}>
+                  <div>
+                    <b>{w.kind === 'trackStart' ? L10n.trackStart(w.name) : w.kind === 'trackEnd' ? L10n.trackEnd(w.name) : w.name || L10n.unnamed}</b>
+                    <small dir="ltr">{formatPoint(w.point)}</small>
+                  </div>
+                  <PointButtons onPick={(kind) => place(kind, w.point, 'GPX', w.kind === 'waypoint' ? w.name : undefined)} />
+                </li>
+              ))}
+            </ul>
+            <button onClick={() => setFileWaypoints([])}>{m.common.done}</button>
+          </div>
+        )}
+
+        <div className="trip-points">
+          {(['parking', 'base'] as const).map((kind) => (
+            <PointCard
+              key={kind}
+              kind={kind}
+              point={loc[kind]}
+              picking={picking === kind}
+              onPick={() => {
+                setMapOpen(true);
+                setPicking(picking === kind ? null : kind);
+              }}
+              onClear={() => setLocation({ [kind]: undefined })}
+            />
+          ))}
         </div>
-      )}
+        {loc.parking && loc.base && (
+          <p className="location-note">{L10n.apart((distanceM(loc.parking, loc.base) / 1000).toLocaleString(m.numberLocale, { maximumFractionDigits: 1 }))}</p>
+        )}
 
-      <div className="trip-points">
-        {(['parking', 'base'] as const).map((kind) => (
-          <PointCard
-            key={kind}
-            kind={kind}
-            point={loc[kind]}
-            picking={picking === kind}
-            onPick={() => {
-              setMapOpen(true);
-              setPicking(picking === kind ? null : kind);
-            }}
-            onClear={() => setLocation({ [kind]: undefined })}
-          />
-        ))}
+        <button className="map-toggle" aria-expanded={mapOpen} onClick={() => setMapOpen(!mapOpen)}>
+          🗺 {mapOpen ? L10n.hideMap : L10n.showMap}
+        </button>
+        {mapOpen && (
+          <Suspense fallback={<div className="location-map loading" />}>
+            <LocationMap
+              parking={loc.parking}
+              base={loc.base}
+              picking={picking}
+              focus={focus}
+              onPick={(kind, p) => {
+                place(kind, p, 'manual', undefined, false);
+                setPicking(null);
+              }}
+              onSpot={(spot, kind) => place(kind, spot.point, 'OpenStreetMap', spot.name || undefined, false)}
+            />
+          </Suspense>
+        )}
       </div>
-      {loc.parking && loc.base && (
-        <p className="location-note">{L10n.apart((distanceM(loc.parking, loc.base) / 1000).toLocaleString(m.numberLocale, { maximumFractionDigits: 1 }))}</p>
-      )}
-
-      <button className="map-toggle" aria-expanded={mapOpen} onClick={() => setMapOpen(!mapOpen)}>
-        🗺 {mapOpen ? L10n.hideMap : L10n.showMap}
-      </button>
-      {mapOpen && (
-        <Suspense fallback={<div className="location-map loading" />}>
-          <LocationMap
-            parking={loc.parking}
-            base={loc.base}
-            picking={picking}
-            focus={focus}
-            onPick={(kind, p) => {
-              place(kind, p, 'manual', undefined, false);
-              setPicking(null);
-            }}
-            onSpot={(spot, kind) => place(kind, spot.point, 'OpenStreetMap', spot.name || undefined, false)}
-          />
-        </Suspense>
-      )}
-    </section>
+    </details>
   );
 }
 

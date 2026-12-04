@@ -4,7 +4,6 @@ import { useT } from '../i18n';
 import { useTripView } from '../state/tripContext';
 import { Meter } from './StatusStrip';
 import { initials } from './initials';
-import { LocationPanel } from './LocationPanel';
 
 /** Trip configuration: metadata, party size and climber profiles. */
 export function TripDetails() {
@@ -29,10 +28,6 @@ export function TripDetails() {
           <span>{T.name}</span>
           <input value={trip.name} onChange={(e) => meta({ name: e.target.value })} />
         </label>
-        <label className="field span-2">
-          <span>{T.crag}</span>
-          <input value={trip.crag} placeholder={T.cragPlaceholder} onChange={(e) => meta({ crag: e.target.value })} />
-        </label>
         <label className="field">
           <span>{T.date}</span>
           <input type="date" value={trip.date} onChange={(e) => meta({ date: e.target.value })} />
@@ -54,8 +49,6 @@ export function TripDetails() {
           </select>
         </label>
       </div>
-
-      <LocationPanel />
 
       <div className="party">
         <div className="field">

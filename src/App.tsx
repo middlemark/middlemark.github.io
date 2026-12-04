@@ -9,6 +9,7 @@ import { UIContext, type Mode, type UIState } from './state/uiContext';
 import { AppHeader } from './components/AppHeader';
 import { StatusStrip } from './components/StatusStrip';
 import { TripDetails } from './components/TripDetails';
+import { LocationPanel } from './components/LocationPanel';
 import { SectionPanel } from './components/SectionPanel';
 import { LineDrawer } from './components/LineDrawer';
 import { PackView } from './components/PackView';
@@ -86,6 +87,7 @@ export default function App() {
               {mode === 'plan' ? (
                 <>
                   <TripDetails />
+                  <LocationPanel />
                   {SECTIONS.map((s) => (
                     <SectionPanel key={s} section={s} />
                   ))}

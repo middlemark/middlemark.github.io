@@ -29,8 +29,16 @@ function withTimeout(signal?: AbortSignal, ms = TIMEOUT_MS): AbortSignal {
 export function searchSaved(q: string, crags: CragRecord[], source: 'saved' | 'community' = 'saved'): PlaceResult[] {
   const needle = q.trim().toLocaleLowerCase();
   if (!needle) return [];
+  return cragResults(
+    crags.filter((c) => [c.name, c.altName ?? ''].some((n) => n.toLocaleLowerCase().includes(needle))),
+    source,
+  );
+}
+
+/** Crags as results, for browsing the whole list. */
+export function cragResults(crags: CragRecord[], source: 'saved' | 'community' = 'saved'): PlaceResult[] {
   return crags
-    .filter((c) => (c.base || c.parking) && [c.name, c.altName ?? ''].some((n) => n.toLocaleLowerCase().includes(needle)))
+    .filter((c) => c.base || c.parking)
     .map((c) => ({ id: `${source}:${c.id}`, name: c.name, detail: [c.altName, c.notes].filter(Boolean).join(' · '), point: (c.base ?? c.parking)!, source, saved: c }));
 }
 

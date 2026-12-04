@@ -354,7 +354,7 @@ export const he: Messages = {
     removeConfirm: (label, everyone) => `להסיר את "${label}" מהטיול${everyone ? ' לכל המטפסים' : ''}?`,
     duplicate: '⧉ שכפול',
     duplicateTitle: 'הוספת עוד אחד כזה כשורה נפרדת, עם פרטים משלו',
-    duplicated: (label) => `נוסף עוד ${label}. אפשר למלא את הפרטים שלו.`,
+    duplicated: (label) => `נוספה שורה נוספת של ${label}. אפשר למלא את הפרטים שלה.`,
   },
 
   editor: {

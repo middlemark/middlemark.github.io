@@ -3,14 +3,16 @@
 //
 //   npm run crags:merge -- crags/some-submission.geojson [more files…] [--into il] [--keep] [--dry-run]
 //
-// Each crag goes to crags/<country>.geojson (its "country" field, e.g. IL → il.geojson).
-// Crags without a country go to the file named by --into, and get that country.
+// Each crag goes to crags/<country>.geojson, e.g. IL → il.geojson. The country comes from the
+// crag's coordinates (offline borders from @rapideditor/country-coder); --into <country> overrides
+// it for every crag, and a crag outside any country's borders keeps its own "country" field.
 // Merging matches crags by id, so a submission with an existing id updates that crag.
 // Submitted files are deleted after a successful merge unless --keep is given.
 // Uses the app's own reader, writer and merge rules (src/crags/format.ts) through Vite.
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { iso1A2Code } from '@rapideditor/country-coder';
 import { createServer } from 'vite';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,9 +52,12 @@ try {
         failed = true;
         continue;
       }
-      const target = c.country?.toLowerCase() ?? into;
+      const at = c.base ?? c.parking;
+      const found = iso1A2Code([at.lng, at.lat]);
+      const target = into ?? found?.toLowerCase() ?? c.country?.toLowerCase();
+      if (found && c.country && found !== c.country && !into) console.warn(`! ${basename(path)}: "${c.name}" says ${c.country}, its coordinates are in ${found}; using ${found}`);
       if (!target) {
-        console.error(`✗ ${basename(path)}: "${c.name}" has no country. Add --into <country>, e.g. --into il`);
+        console.error(`✗ ${basename(path)}: "${c.name}" is outside any country's borders and has no country. Add --into <country>, e.g. --into il`);
         failed = true;
         continue;
       }

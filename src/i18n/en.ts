@@ -173,6 +173,7 @@ export const en = {
     searching: 'Searching…',
     noResults: 'Nothing found. Try another name, paste coordinates, or pick the spot on the map.',
     searchFailed: 'Online search is unavailable. Paste coordinates or pick the spot on the map.',
+    topoDown: 'The topo map server isn’t responding right now, so the street map is shown. Try Topo again later.',
     shortLink: 'Short share links can only be opened by their app. Open the link, then copy the full address or the coordinates.',
     shortPlusCode: 'Paste the full Plus Code, including its area prefix (e.g. 8G3QQ8FH+X2).',
     sources: { community: 'Community list', saved: 'Saved crag', OpenBeta: 'OpenBeta', OpenStreetMap: 'OpenStreetMap', GPX: 'GPX / KML', manual: 'Manual' } as Record<string, string>,

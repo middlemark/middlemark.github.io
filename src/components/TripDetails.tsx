@@ -1,3 +1,4 @@
+import { DateField } from './DateField';
 import { formatDate } from '../i18n/date';
 import type { BoltingStyle, PartySize, Role } from '../domain/types';
 import { useStore, type TripMeta } from '../state/store';
@@ -31,7 +32,7 @@ export function TripDetails() {
         </label>
         <label className="field">
           <span>{T.date}</span>
-          <input type="date" value={trip.date} onChange={(e) => meta({ date: e.target.value })} />
+          <DateField value={trip.date} onChange={(date) => meta({ date })} />
         </label>
         <label className="field">
           <span>{T.duration}</span>

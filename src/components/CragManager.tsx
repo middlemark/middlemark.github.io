@@ -1,3 +1,4 @@
+import { DateField } from './DateField';
 import { formatDate } from '../i18n/date';
 import { MiddlemarkSpinner } from './MiddlemarkLogo';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -307,7 +308,7 @@ function CragEditor({ crag, onDone }: { crag: CragRecord; onDone: () => void }) 
         <div className="field span-2">
           <span>{C.verified}</span>
           <div className="inline">
-            <input type="date" value={draft.verified ?? ''} max={today()} onChange={(e) => set({ verified: e.target.value || undefined })} />
+            <DateField value={draft.verified ?? ''} max={today()} label={C.verified} onChange={(d) => set({ verified: d || undefined })} />
             <button type="button" onClick={() => set({ verified: today() })}>
               {C.today}
             </button>

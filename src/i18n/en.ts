@@ -14,6 +14,8 @@ export const en = {
 
   common: {
     cancel: 'Cancel',
+    datePlaceholder: 'dd/mm/yyyy',
+    pickDate: 'Pick from the calendar',
     done: 'Done',
     close: 'Close',
     remove: 'Remove',

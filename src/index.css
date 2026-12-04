@@ -89,7 +89,7 @@ button.icon:hover { color: var(--ink); }
 .segmented button.on { background: var(--ink); color: var(--paper); }
 
 .field { display: grid; gap: 4px; align-content: start; min-width: 0; }
-.field > span { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.field > span:not(.date-field) { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
 .check { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; cursor: pointer; }
 .check input { width: 17px; height: 17px; accent-color: var(--ok); }
 
@@ -529,6 +529,13 @@ a.btn:hover { border-color: var(--ink-3); }
 .tag-private { background: var(--rope-soft); color: var(--rope); }
 .crag-actions { display: flex; gap: 6px; align-items: center; }
 .crag-actions button { font-size: 13px; padding: 5px 9px; }
+.date-field { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.date-field input { font-variant-numeric: tabular-nums; }
+[dir='rtl'] .date-field input { text-align: right; }
+.date-field.bad input { border-color: var(--danger); background: var(--danger-soft); }
+.date-field .date-pick { font-size: 16px; }
+/* The device calendar opens from the 📅 button; the native field itself stays out of sight. */
+.date-native { position: absolute; inset-inline-end: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; border: 0; padding: 0; }
 .crag-names { border: none; margin: 0; padding: 0; min-width: 0; display: grid; gap: 6px; align-content: start; }
 .crag-names > legend { padding: 0; margin-bottom: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
 .crag-name-row { display: grid; grid-template-columns: minmax(96px, auto) minmax(0, 1fr) auto; gap: 6px; align-items: center; }

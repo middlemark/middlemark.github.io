@@ -15,6 +15,8 @@ export const he: Messages = {
 
   common: {
     cancel: 'ביטול',
+    datePlaceholder: 'dd/mm/yyyy',
+    pickDate: 'בחירה מלוח השנה',
     done: 'סיום',
     close: 'סגירה',
     remove: 'הסרה',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate } from './date';
+import { formatDate, maskDate, parseDate } from './date';
 import { BUILTIN_TYPES } from '../domain/catalog';
 import { createTrip, typeIndex } from '../engine/allocation';
 import { analyze } from '../engine/rules';
@@ -71,5 +71,25 @@ describe('dates', () => {
     expect(formatDate('2026-12-05')).toBe('05/12/2026');
     expect(formatDate('')).toBe('');
     expect(formatDate('soon')).toBe('soon');
+  });
+
+  it('reads typed dates day first, and rejects impossible ones', () => {
+    expect(parseDate('5/12/2026')).toBe('2026-12-05');
+    expect(parseDate('05.12.26')).toBe('2026-12-05');
+    expect(parseDate(' 5 - 1 - 2027 ')).toBe('2027-01-05');
+    expect(parseDate('31/02/2026')).toBeNull();
+    expect(parseDate('12/2026')).toBeNull();
+    expect(parseDate('2026-12-05')).toBeNull();
+  });
+
+  it('adds slashes while typing digits', () => {
+    expect(maskDate('05')).toBe('05');
+    expect(maskDate('0512')).toBe('05/12');
+    expect(maskDate('05122026')).toBe('05/12/2026');
+    expect(maskDate('5.12')).toBe('5.12');
+    expect(maskDate('06/122026')).toBe('06/12/2026');
+    expect(maskDate('5/122026')).toBe('5/12/2026');
+    expect(maskDate('5/12/2026')).toBe('5/12/2026');
+    expect(maskDate('051220261')).toBe('05/12/2026');
   });
 });

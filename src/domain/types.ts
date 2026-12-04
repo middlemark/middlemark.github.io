@@ -159,6 +159,8 @@ export interface TripPlan {
   bolting: BoltingStyle;
   /** Always three slots; only the first `partySize` are active. */
   climbers: Climber[];
+  /** Minimum-kit needs each climber borrows instead of listing (need ids from engine/kit). */
+  kitBorrowed?: Partial<Record<ClimberId, string[]>>;
   sections: Record<SectionId, boolean>;
   lines: ChecklistLine[];
   /** Custom types used by this trip (copied in so the trip is self-contained). */

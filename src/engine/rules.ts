@@ -1,6 +1,7 @@
 import { BUILTIN_BY_ID } from '../domain/catalog';
 import type { BoltingStyle, ChecklistLine, ClimberId, EquipmentType, PartySize, SectionId, TripPlan } from '../domain/types';
 import { activeClimbers, activeLines, recommendedAnchorLockers } from './allocation';
+import { climberKit, mergeAdds, type KitAdd } from './kit';
 
 export const LITERS_PER_PERSON_HOUR = 0.5;
 
@@ -8,7 +9,8 @@ export type AlertLevel = 'danger' | 'warning' | 'info';
 
 export type AlertFix =
   | { kind: 'setQty'; lineId: string; qty: number }
-  | { kind: 'enableSection'; section: SectionId };
+  | { kind: 'enableSection'; section: SectionId }
+  | { kind: 'kitAdd'; add: KitAdd };
 
 /**
  * Alert facts only. Wording lives in the i18n layer (formatAlert), so the
@@ -22,10 +24,12 @@ export type AlertData =
   | { kind: 'hydration'; haveL: number; needL: number; party: PartySize; hours: number }
   | { kind: 'anchor-lockers'; party: PartySize; have: number; need: number }
   | { kind: 'carriers' }
-  | { kind: 'rack'; style: Exclude<BoltingStyle, 'bolted'> };
+  | { kind: 'rack'; style: Exclude<BoltingStyle, 'bolted'> }
+  | { kind: 'climber-kit'; climberId: ClimberId; missing: string[] };
 
 export interface Alert {
-  id: AlertData['kind'];
+  /** The kind, plus the climber for per-climber alerts. */
+  id: string;
   level: AlertLevel;
   data: AlertData;
   /** Rows the alert is about (shown, highlighted and listed in the detail). */
@@ -117,7 +121,7 @@ export function computeReadiness(trip: TripPlan, rows: Row[], totals: Totals): R
 
 // ── Validation (non-blocking alerts) ─────────────────────────────
 
-export function evaluate(trip: TripPlan, rows: Row[], totals: Totals): Alert[] {
+export function evaluate(trip: TripPlan, rows: Row[], totals: Totals, types?: Map<string, EquipmentType>): Alert[] {
   const alerts: Alert[] = [];
   const push = (level: AlertLevel, data: AlertData, extra: Partial<Alert> = {}) =>
     alerts.push({ id: data.kind, level, data, ...extra });
@@ -189,7 +193,24 @@ export function evaluate(trip: TripPlan, rows: Row[], totals: Totals): Alert[] {
   const unassigned = bringing.filter((r) => r.type.allocation === 'shared' && counts(r, totals) && !r.line.carrier);
   if (unassigned.length) push('warning', { kind: 'carriers' }, { lineIds: unassigned.map((r) => r.line.id) });
 
-  // 6. Rack hint for non-sport routes
+  // 6. Every climber's minimum personal kit
+  if (types) {
+    for (const c of activeClimbers(trip)) {
+      const kit = climberKit(trip, types, c.id);
+      const missing = kit.filter((k) => k.add);
+      if (!missing.length) continue;
+      const add = mergeAdds(kit)!;
+      alerts.push({
+        id: `climber-kit:${c.id}`,
+        level: 'warning',
+        data: { kind: 'climber-kit', climberId: c.id, missing: missing.map((k) => k.need.id) },
+        lineIds: missing.flatMap((k) => k.lineIds),
+        fix: { kind: 'kitAdd', add },
+      });
+    }
+  }
+
+  // 7. Rack hint for non-sport routes
   if (trip.bolting !== 'bolted') {
     const hasRack = rows.some((r) => !r.type.builtin && r.type.section === 'shared' && r.type.subDomain === 'climbing' && r.line.qty > 0);
     if (!hasRack) push('info', { kind: 'rack', style: trip.bolting });
@@ -206,7 +227,7 @@ export function analyze(trip: TripPlan, types: Map<string, EquipmentType>) {
     rows,
     totals,
     readiness: computeReadiness(trip, rows, totals),
-    alerts: evaluate(trip, rows, totals),
+    alerts: evaluate(trip, rows, totals, types),
     climbers: activeClimbers(trip),
   };
 }

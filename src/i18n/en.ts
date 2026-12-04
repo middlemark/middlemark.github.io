@@ -515,6 +515,32 @@ export const en = {
     fixEnable: 'Enable section',
     fixTagLine: 'Add tag line',
     fixSetTo: (n: number) => `Set to ${n}`,
+    climberKit: (name: string, n: number) => `${name}: ${n} minimum kit ${plural(n, 'item', 'items')} missing`,
+    climberKitDetail: (items: string) => `${items}. Add them, or mark them borrowed in the kit badge next to the climber's name.`,
+    fixAddMissing: 'Add missing',
+  },
+
+  kit: {
+    needs: {
+      helmet: 'Helmet',
+      harness: 'Harness',
+      shoes: 'Climbing shoes',
+      belay: 'Belay device',
+      tether: 'Sling / PAS',
+      lockers: '2 locking carabiners',
+      hitch: 'Friction hitch',
+      headlamp: 'Headlamp',
+    } as Record<string, string>,
+    ok: 'Kit ✓',
+    missing: (n: number) => `${n} missing`,
+    label: (name: string) => `${name}'s minimum kit`,
+    intro: 'What every climber needs on their own list. Team gear is checked in the alerts.',
+    have: '✓',
+    lacking: 'Missing',
+    borrowed: 'Borrowed',
+    add: 'Add',
+    markBorrowed: 'Borrowed',
+    unmarkBorrowed: 'Not borrowed',
   },
 
   print: {

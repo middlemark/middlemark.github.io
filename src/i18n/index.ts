@@ -148,6 +148,14 @@ export function formatAlert(
       return { title: m.alerts.carriers(lines.length), detail: lines.map(itemName).join(', ') };
     case 'rack':
       return { title: m.alerts.rack(m.bolting[d.style]), detail: m.alerts.rackDetail };
+    case 'climber-kit': {
+      const name = trip.climbers.find((c) => c.id === d.climberId)?.name ?? '';
+      return {
+        title: m.alerts.climberKit(name, d.missing.length),
+        detail: m.alerts.climberKitDetail(d.missing.map((n) => m.kit.needs[n] ?? n).join(', ')),
+        fixLabel: m.alerts.fixAddMissing,
+      };
+    }
   }
 }
 

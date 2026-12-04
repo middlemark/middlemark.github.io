@@ -512,7 +512,33 @@ export const he: Messages = {
     rackDetail: 'בקטלוג ברירת המחדל אין קאמים או אגוזים. אפשר להוסיף את הסט שלך דרך "+ הוספת פריט או סוג" בציוד משותף ← טיפוס.',
     fixEnable: 'הפעלת הקטגוריה',
     fixTagLine: 'הוספת חבל משיכה',
+    climberKit: (name, n) => `${name}: ${n === 1 ? 'חסר פריט אחד' : `חסרים ${n} פריטים`} בציוד הבסיס`,
+    climberKitDetail: (items) => `${items}. אפשר להוסיף, או לסמן כמושאל בתג שליד שם המטפס/ת.`,
+    fixAddMissing: 'הוספת החסר',
     fixSetTo: (n) => `עדכון ל-${n}`,
+  },
+
+  kit: {
+    needs: {
+      helmet: 'קסדה',
+      harness: 'רתמה',
+      shoes: 'נעלי טיפוס',
+      belay: 'מכשיר אבטחה',
+      tether: 'רצועה / PAS',
+      lockers: '2 טבעות נעולות',
+      hitch: 'קשר חיכוך (פרוסיק)',
+      headlamp: 'פנס ראש',
+    },
+    ok: 'ציוד בסיס ✓',
+    missing: (n) => (n === 1 ? 'חסר 1' : `חסרים ${n}`),
+    label: (name) => `ציוד הבסיס של ${name}`,
+    intro: 'מה שכל מטפס/ת צריך ברשימה האישית. ציוד הצוות נבדק בהתראות.',
+    have: '✓',
+    lacking: 'חסר',
+    borrowed: 'מושאל',
+    add: 'הוספה',
+    markBorrowed: 'מושאל',
+    unmarkBorrowed: 'לא מושאל',
   },
 
   print: {

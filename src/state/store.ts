@@ -21,6 +21,7 @@ import {
   setPartySize,
   uid,
 } from '../engine/allocation';
+import type { KitAdd } from '../engine/kit';
 import type { AlertFix } from '../engine/rules';
 import { MESSAGES, relocalizeTrip, type Locale, type Messages } from '../i18n';
 import type { PersistedState } from '../persistence/storage';
@@ -66,6 +67,7 @@ export type Action =
   | { type: 'crag/setAll'; crags: CragRecord[] }
   | { type: 'crag/remove'; id: string }
   | { type: 'alert/fix'; fix: AlertFix }
+  | { type: 'kit/borrowed'; climberId: ClimberId; need: string; borrowed: boolean }
   | { type: 'trip/resetChecks' };
 
 export function activeTrip(state: State): TripPlan | undefined {
@@ -271,12 +273,52 @@ export function reducer(state: State, action: Action): State {
       return { ...state, library: { ...state.library, crags: action.crags } };
     case 'crag/remove':
       return { ...state, library: { ...state.library, crags: state.library.crags.filter((c) => c.id !== action.id) } };
+    case 'kit/borrowed':
+      return updateTrip(state, (t) => {
+        const had = t.kitBorrowed?.[action.climberId] ?? [];
+        const next = action.borrowed ? [...new Set([...had, action.need])] : had.filter((n) => n !== action.need);
+        return { ...t, kitBorrowed: { ...t.kitBorrowed, [action.climberId]: next } };
+      });
     case 'alert/fix': {
       const { fix } = action;
       if (fix.kind === 'enableSection') return reducer(state, { type: 'trip/section', section: fix.section, enabled: true });
+      if (fix.kind === 'kitAdd') return addKit(state, fix.add);
       return reducer(state, { type: 'line/update', id: fix.lineId, patch: { qty: fix.qty } });
     }
   }
+}
+
+/** Adds a climber's missing minimum kit: raises their rows, or adds rows next to that gear's row. */
+function addKit(state: State, add: KitAdd): State {
+  let next = state;
+  for (const section of add.sections) next = reducer(next, { type: 'trip/section', section, enabled: true });
+  return updateTrip(next, (t) => {
+    let lines = [...t.lines];
+    for (const item of add.items) {
+      if (item.lineId && lines.some((l) => l.id === item.lineId)) {
+        lines = lines.map((l) => (l.id === item.lineId ? { ...l, qty: item.qty } : l));
+        continue;
+      }
+      // Join a row of this gear that the climber isn't in yet, so it lines up with the others.
+      const group = lines.find((l) => l.typeId === item.typeId && !lines.some((o) => o.groupId === l.groupId && o.climberId === add.climberId));
+      const line: ChecklistLine = {
+        id: uid('l_'),
+        typeId: item.typeId,
+        climberId: add.climberId,
+        name: '',
+        notes: '',
+        qty: item.qty,
+        attrs: {},
+        packed: false,
+        verified: false,
+        carrier: null,
+        groupId: group?.groupId ?? uid('g_'),
+      };
+      const at = group ? lines.findLastIndex((l) => l.groupId === group.groupId) + 1 : lines.length;
+      lines = [...lines.slice(0, at), line, ...lines.slice(at)];
+    }
+    return { ...t, lines };
+  });
 }
 
 export const StoreContext = createContext<{ state: State; dispatch: (a: Action) => void } | null>(null);

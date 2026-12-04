@@ -128,6 +128,12 @@ export const en = {
     imported: 'Trip imported',
     importFailed: 'Import failed',
     notATripFile: 'Not a Middlemark trip file',
+    sharedTitle: 'A trip was shared with you',
+    sharedIntro: 'Add it to your trips? Your own trips and gear stay as they are.',
+    sharedMeta: (date: string, crag: string, party: number) => [date, crag, `${party} climbers`].filter(Boolean).join(' · '),
+    sharedAdd: 'Add to my trips',
+    sharedAdded: 'Trip added',
+    sharedBroken: 'This trip link is damaged or incomplete. Ask for it again, or for the trip file',
   },
 
   status: {
@@ -438,6 +444,15 @@ export const en = {
     summaryHint: 'Share or copy for messaging apps',
     tripFile: 'Trip file (.json)',
     tripFileHint: 'Re-import on another device',
+    share: 'Share',
+    shareLink: 'Share as a link…',
+    shareLinkHint: 'Telegram, Signal, WhatsApp… The trip is inside the link, never uploaded',
+    telegram: 'Send in Telegram',
+    telegramHint: 'Opens Telegram with the link ready to send',
+    linkText: (name: string) => `Climbing trip “${name}” in Middlemark`,
+    linkCopied: 'Link copied. Paste it in Telegram, Signal or any chat',
+    longLink: 'This trip makes a long link. If a chat app cuts it, send the trip file instead',
+    copyThisLink: 'Copy this link:',
     copied: 'Summary copied to clipboard',
   },
 

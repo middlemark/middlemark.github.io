@@ -127,6 +127,12 @@ export const he: Messages = {
     imported: 'הטיול יובא',
     importFailed: 'הייבוא נכשל',
     notATripFile: 'זה לא קובץ טיול של Middlemark',
+    sharedTitle: 'שיתפו איתכם טיול',
+    sharedIntro: 'להוסיף אותו לטיולים שלכם? הטיולים והציוד שלכם לא ישתנו.',
+    sharedMeta: (date, crag, party) => [date, crag, `${party} מטפסים`].filter(Boolean).join(' · '),
+    sharedAdd: 'הוספה לטיולים שלי',
+    sharedAdded: 'הטיול נוסף',
+    sharedBroken: 'הקישור לטיול פגום או חלקי. בקשו אותו שוב, או את קובץ הטיול',
   },
 
   status: {
@@ -437,6 +443,15 @@ export const he: Messages = {
     summaryHint: 'לשיתוף או העתקה לאפליקציות הודעות',
     tripFile: 'קובץ טיול ‏(‎.json)',
     tripFileHint: 'לייבוא חוזר במכשיר אחר',
+    share: 'שיתוף',
+    shareLink: 'שיתוף כקישור…',
+    shareLinkHint: 'טלגרם, סיגנל, וואטסאפ… הטיול נמצא בתוך הקישור ולא מועלה לשום מקום',
+    telegram: 'שליחה בטלגרם',
+    telegramHint: 'פותח את טלגרם עם הקישור מוכן לשליחה',
+    linkText: (name) => `טיול הטיפוס "${name}" ב-Middlemark`,
+    linkCopied: 'הקישור הועתק. הדביקו אותו בטלגרם, בסיגנל או בכל צ׳אט',
+    longLink: 'הקישור לטיול הזה ארוך. אם אפליקציית הצ׳אט קוטעת אותו, שלחו את קובץ הטיול במקום',
+    copyThisLink: 'העתיקו את הקישור:',
     copied: 'הסיכום הועתק',
   },
 

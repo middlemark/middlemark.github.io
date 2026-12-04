@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { download } from '../export/download';
 import { typeText, useT } from '../i18n';
+import { lockerFileName, lockerToFile, mergeLocker, parseLockerFile } from '../share/locker';
+import { useUI } from '../state/uiContext';
+import { Menu } from './Menu';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { CragManager } from './CragManager';
@@ -55,7 +59,12 @@ export function GearLocker({ onClose }: { onClose: () => void }) {
           ×
         </button>
       </header>
-      {tab !== 'crags' && <p className="locker-intro">{L.intro}</p>}
+      {tab !== 'crags' && (
+        <div className="locker-top">
+          <p className="locker-intro">{L.intro}</p>
+          <LockerShareMenu />
+        </div>
+      )}
       <div className="builder-modes" role="tablist">
         <button role="tab" aria-selected={tab === 'items'} className={tab === 'items' ? 'on' : ''} onClick={() => setTab('items')}>
           {L.items(library.items.length)}
@@ -156,3 +165,69 @@ export function GearLocker({ onClose }: { onClose: () => void }) {
   );
 }
 
+
+/** Share the gear locker (saved gear and own gear types) as a file, or merge one in. */
+function LockerShareMenu() {
+  const { state, dispatch } = useStore();
+  const { toast } = useUI();
+  const m = useT();
+  const L = m.locker;
+  const fileRef = useRef<HTMLInputElement>(null);
+  const { library } = state;
+  const empty = !library.items.length && !library.customTypes.length;
+
+  const send = async () => {
+    const name = lockerFileName();
+    const text = lockerToFile(library);
+    const file = new File([text], name, { type: 'application/json' });
+    try {
+      if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: L.title });
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') return;
+    }
+    download(name, text, 'application/json');
+    toast(L.downloaded);
+  };
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    if (fileRef.current) fileRef.current.value = '';
+    try {
+      const r = mergeLocker(library, parseLockerFile(await file.text()));
+      dispatch({ type: 'locker/setGear', items: r.library.items, customTypes: r.library.customTypes });
+      toast(r.added || r.updated || r.types ? L.imported(r.added, r.updated, r.types) : L.importNothing);
+    } catch {
+      toast(L.notLockerFile);
+    }
+  };
+
+  return (
+    <>
+      <Menu label={L.share} trigger={L.share} align="right">
+        {(close) => (
+          <>
+            {empty ? (
+              <p className="menu-note">{L.emptyShare}</p>
+            ) : (
+              <>
+                <button role="menuitem" onClick={() => (close(), send())}>
+                  <b>{L.send}</b>
+                  <small>{L.sendHint}</small>
+                </button>
+                <button role="menuitem" onClick={() => (close(), download(lockerFileName(), lockerToFile(library), 'application/json'), toast(L.downloaded))}>
+                  <b>{L.download}</b>
+                  <small>{L.downloadHint}</small>
+                </button>
+              </>
+            )}
+            <button role="menuitem" onClick={() => (close(), fileRef.current?.click())}>
+              <b>{L.importFile}</b>
+              <small>{L.importHint}</small>
+            </button>
+          </>
+        )}
+      </Menu>
+      <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+    </>
+  );
+}

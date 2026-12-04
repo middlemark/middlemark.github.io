@@ -436,6 +436,7 @@ details:not([open]) > summary .chev::after { content: '▸'; }
 .locker > header { position: sticky; top: 0; background: var(--card); display: flex; align-items: center; justify-content: space-between; padding: 14px 0 6px; z-index: 1; }
 .locker h2 { margin: 0; }
 .locker-intro { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+.locker-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
 .locker .builder-modes { margin-bottom: 12px; }
 .locker-add { display: grid; grid-template-columns: 1.2fr 1.6fr 1.4fr 1fr auto; gap: 6px; margin-bottom: 14px; }
 .locker-group h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); margin: 14px 0 6px; }

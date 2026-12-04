@@ -416,6 +416,19 @@ export const he: Messages = {
 
   locker: {
     title: 'ארון הציוד שלי',
+    share: 'שיתוף…',
+    send: 'שליחת ארון הציוד',
+    sendHint: 'הציוד השמור וסוגי הציוד שלכם, כקובץ (אתרים משותפים בנפרד)',
+    download: 'הורדת ארון הציוד',
+    downloadHint: 'לגיבוי, או להעברה למכשיר אחר',
+    importFile: 'ייבוא קובץ ארון ציוד…',
+    importHint: 'מוסיף את מה שחדש ומעדכן את מה שכבר קיים',
+    downloaded: 'קובץ ארון הציוד הורד',
+    imported: (added, updated, types) =>
+      [added && `נוספו ${added}`, updated && `עודכנו ${updated}`, types && `נוספו ${types} סוגי ציוד`].filter(Boolean).join(', '),
+    importNothing: 'אין שום דבר חדש: כל מה שבקובץ כבר אצלכם',
+    notLockerFile: 'זה לא קובץ ארון ציוד של Middlemark',
+    emptyShare: 'ארון הציוד ריק. שמרו קודם ציוד, או ייבאו קובץ.',
     intro: 'ציוד שמור מופיע כהשלמה אוטומטית בשדות השם בכל טיול וממלא הערות ומפרט. נשמר רק במכשיר הזה.',
     items: (n) => `ציוד בשם (${n})`,
     types: (n) => `סוגים מותאמים (${n})`,

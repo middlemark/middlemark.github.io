@@ -417,6 +417,19 @@ export const en = {
 
   locker: {
     title: 'My Gear Locker',
+    share: 'Share…',
+    send: 'Send the gear locker',
+    sendHint: 'Saved gear and your own gear types, as a file (crags are shared separately)',
+    download: 'Download the gear locker',
+    downloadHint: 'A backup, or to move it to another device',
+    importFile: 'Import a gear locker file…',
+    importHint: 'Adds what’s new and updates what you already have',
+    downloaded: 'Gear locker file downloaded',
+    imported: (added: number, updated: number, types: number) =>
+      [added && `${added} added`, updated && `${updated} updated`, types && `${types} gear ${types === 1 ? 'type' : 'types'} added`].filter(Boolean).join(', '),
+    importNothing: 'Nothing new: you already have everything in that file',
+    notLockerFile: 'Not a Middlemark gear locker file',
+    emptyShare: 'Your gear locker is empty. Save gear first, or import a file.',
     intro: "Saved gear autocompletes in every trip's name fields and fills in notes & specs. Stored only on this device.",
     items: (n: number) => `Named gear (${n})`,
     types: (n: number) => `Custom types (${n})`,

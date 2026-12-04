@@ -7,6 +7,7 @@ import type {
   CragRecord,
   EquipmentType,
   GearLockerItem,
+  Library,
   PartySize,
   SectionId,
   TripLocation,
@@ -52,6 +53,8 @@ export type Action =
   | { type: 'locker/save'; item: Omit<GearLockerItem, 'id'> }
   | { type: 'locker/update'; id: string; patch: Partial<Omit<GearLockerItem, 'id'>> }
   | { type: 'locker/remove'; id: string }
+  /** Saved gear and gear types after merging a received locker file. */
+  | { type: 'locker/setGear'; items: Library['items']; customTypes: Library['customTypes'] }
   | { type: 'trip/location'; location: TripLocation | undefined }
   /** Fill the trip's crag name, coordinates and rappel length from a saved crag. */
   | { type: 'trip/useCrag'; crag: CragRecord }
@@ -232,6 +235,8 @@ export function reducer(state: State, action: Action): State {
           items: state.library.items.map((i) => (i.id === action.id ? { ...i, ...action.patch } : i)),
         },
       };
+    case 'locker/setGear':
+      return { ...state, library: { ...state.library, items: action.items, customTypes: action.customTypes } };
     case 'locker/remove':
       return {
         ...state,

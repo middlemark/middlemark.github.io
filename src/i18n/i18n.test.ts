@@ -53,7 +53,7 @@ describe('relocalizeTrip', () => {
     trip = { ...trip, climbers: trip.climbers.map((c, i) => (i === 1 ? { ...c, name: 'Noa' } : c)) };
 
     const he = relocalizeTrip(trip, 'he');
-    expect(he.lines.find((l) => l.id === hms.id)!.name).toBe('קרבינר HMS לאבטחה');
+    expect(he.lines.find((l) => l.id === hms.id)!.name).toBe('טבעת HMS לאבטחה');
     expect(he.lines.find((l) => l.typeId === 'helmet')!.name).toBe('Petzl Meteor');
     expect(he.climbers.map((c) => c.name)).toEqual(['מטפס/ת 1', 'Noa', 'מטפס/ת 3']);
     expect(he.name).toBe('טיול חדש');

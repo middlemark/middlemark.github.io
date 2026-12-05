@@ -29,11 +29,11 @@ export function ExportMenu() {
       import('../export/workbook'),
       format === 'xlsx' ? import('../export/xlsx').then((m) => m.writeXlsx) : import('../export/ods').then((m) => m.writeOds),
     ]);
-    download(`${slug(trip.name)}.${format}`, writer(buildTripWorkbook(trip, types, m)), MIME[format]);
+    download(`${slug(trip.name)}.${format}`, writer(buildTripWorkbook(trip, types, m, library.items)), MIME[format]);
   };
 
   const summary = async () => {
-    const text = tripSummary(trip, types, m);
+    const text = tripSummary(trip, types, m, library.items);
     try {
       if (navigator.share) await navigator.share({ title: trip.name, text });
       else {

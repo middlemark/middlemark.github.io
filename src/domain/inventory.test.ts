@@ -4,6 +4,9 @@ import type { GearLockerItem } from './types';
 import { createTrip, typeIndex } from '../engine/allocation';
 import { analyze } from '../engine/rules';
 import { tripForSharing } from '../share/link';
+import { tripSummary } from '../export/summary';
+import { buildTripWorkbook } from '../export/workbook';
+import { en } from '../i18n/en';
 
 const item = (patch: Partial<GearLockerItem>): GearLockerItem => ({ id: 'g', typeId: 'harness', name: 'Corax', notes: '', attrs: {}, owner: 'Noa', ...patch });
 
@@ -38,6 +41,14 @@ describe('inventory in trips', () => {
     const alert = analyze(trip, typeIndex(trip, lib), [old]).alerts.find((a) => a.data.kind === 'retired-gear');
     expect(alert?.lineIds).toHaveLength(1);
     expect(analyze(trip, typeIndex(trip, lib), [{ ...old, retireBy: '2099-01-01' }]).alerts.some((a) => a.data.kind === 'retired-gear')).toBe(false);
+  });
+
+  it('lists retired gear in the text summary and the spreadsheet', () => {
+    const types = typeIndex(trip, lib);
+    const title = en.alerts.retiredGear(1);
+    expect(tripSummary(trip, types, en, [old])).toContain(title);
+    expect(tripSummary(trip, types, en)).not.toContain(title);
+    expect(JSON.stringify(buildTripWorkbook(trip, types, en, [old]).sheets[0].rows)).toContain(title);
   });
 
   it('leaves inventory links out of shared trips', () => {

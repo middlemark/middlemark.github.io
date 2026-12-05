@@ -1,13 +1,14 @@
 import { safeUrl } from '../domain/links';
 import { formatDate } from '../i18n/date';
-import { SUB_DOMAINS, type ChecklistLine, type EquipmentType, type SectionId, type TripPlan } from '../domain/types';
+import { SUB_DOMAINS, type ChecklistLine, type EquipmentType, type GearLockerItem, type SectionId, type TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
 import { formatDms, formatPoint, navLinks } from '../geo/parse';
 import { attrText, carrierText, formatAlert, qtyText, typeText, type Messages } from '../i18n';
 
 /** Plain-text trip summary for messaging apps / notes. */
-export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages): string {
-  const { rows, totals, readiness, alerts, climbers } = analyze(trip, types);
+/** `items` is the inventory, so gear past its retire-by date is in the alerts. */
+export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages, items: GearLockerItem[] = []): string {
+  const { rows, totals, readiness, alerts, climbers } = analyze(trip, types, items);
   const out: string[] = [];
   out.push(`⛰ ${trip.name}${trip.crag ? ` — ${trip.crag}` : ''}`);
   out.push(

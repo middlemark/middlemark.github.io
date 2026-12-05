@@ -1,6 +1,6 @@
 import { formatDate } from '../i18n/date';
 import { linkText, safeUrl } from '../domain/links';
-import { SUB_DOMAINS, type EquipmentType, type SectionId, type TripPlan } from '../domain/types';
+import { SUB_DOMAINS, type EquipmentType, type GearLockerItem, type SectionId, type TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
 import { formatDms, formatPoint, navLinks } from '../geo/parse';
 import { attrText, carrierText, formatAlert, typeText, type Messages } from '../i18n';
@@ -41,8 +41,9 @@ export interface Workbook {
 const SECTION_ORDER: SectionId[] = ['sport', 'multipitch', 'shared'];
 const link = (href: string): LinkCell => ({ text: href, href });
 
-export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages): Workbook {
-  const { rows, totals, readiness, alerts, climbers } = analyze(trip, types);
+/** `items` is the inventory, so gear past its retire-by date is in the alerts. */
+export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages, items: GearLockerItem[] = []): Workbook {
+  const { rows, totals, readiness, alerts, climbers } = analyze(trip, types, items);
   const name = (id: string | null) => trip.climbers.find((c) => c.id === id)?.name ?? '';
   const unitWord = (type: EquipmentType) => m.units[type.unit].word;
   const S = m.sheet;

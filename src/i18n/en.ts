@@ -1,3 +1,5 @@
+import type { GearCondition } from '../domain/types';
+import type { ItemFlag } from '../domain/inventory';
 /** English messages: the source of truth for the Messages shape. */
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -8,7 +10,7 @@ export const en = {
 
   app: {
     name: 'Middlemark',
-    footer: (items: number) => `Saved on this device · works offline · ${items} ${plural(items, 'item', 'items')} in your gear locker`,
+    footer: (items: number) => `Saved on this device · works offline · ${items} ${plural(items, 'item', 'items')} in your inventory`,
     language: 'Language',
   },
 
@@ -128,6 +130,7 @@ export const en = {
     mode: 'Mode',
     plan: 'Plan',
     pack: 'Pack',
+    inventory: 'Inventory',
     gearLocker: 'Gear Locker',
     imported: 'Trip imported',
     importFailed: 'Import failed',
@@ -383,9 +386,9 @@ export const en = {
     borrowedNote: (name: string) => `Uses ${name}'s, so it isn't packed here.`,
     lenderShort: (name: string, has: number, needs: number) => `${name} lists ${has}; lending needs ${needs} (one for them, plus one for each borrower).`,
     raiseLender: (name: string, n: number) => `Set ${name}'s to ${n}`,
-    saveToLocker: '☆ Save to gear locker',
-    inLocker: '★ In gear locker',
-    saveTitle: 'Save name, notes and specs to your gear locker',
+    saveToLocker: '☆ Save to inventory',
+    inLocker: '★ In inventory',
+    saveTitle: 'Save name, notes and specs to your inventory',
     nameFirst: 'Enter a name first',
     notBringing: 'Not bringing',
     bringIt: 'Bring it',
@@ -431,6 +434,44 @@ export const en = {
     includeByDefault: 'Include in every new trip',
     addItem: 'Add item',
     createType: 'Create type',
+  },
+
+  inventory: {
+    title: 'My inventory',
+    intro: "Your own gear with its details and dates. Pick items into a trip from a gear row's side panel. Stored only on this device; share it with Share….",
+    add: '+ Add item',
+    edit: 'Edit',
+    search: 'Search',
+    allOwners: 'Everyone',
+    owner: 'Owner',
+    type: 'Type',
+    name: 'Brand / model',
+    count: 'How many',
+    size: 'Size',
+    serial: 'Serial no.',
+    manufactured: 'Manufactured',
+    purchased: 'Purchased',
+    inspected: 'Last inspected',
+    retireBy: 'Retire by',
+    condition: 'Condition',
+    conditions: { good: 'Good', worn: 'Worn', retire: 'Retire' } as Record<GearCondition, string>,
+    notes: 'Notes',
+    save: 'Save',
+    remove: 'Delete',
+    removeConfirm: (name: string) => `Delete ${name} from the inventory?`,
+    inspectedToday: 'Inspected today',
+    tenYears: '10 years after manufacture',
+    age: (n: number) => (n === 0 ? 'under a year old' : `${n} ${plural(n, 'year', 'years')} old`),
+    madeOn: (d: string) => `made ${d}`,
+    boughtOn: (d: string) => `bought ${d}`,
+    inspectedOn: (d: string) => `inspected ${d}`,
+    retireOn: (d: string) => `retire by ${d}`,
+    flags: { retire: 'Retire', retireSoon: 'Retire soon', inspect: 'Inspection due' } as Record<ItemFlag, string>,
+    empty: 'No gear yet. Add your first item, or import a gear locker file from Share….',
+    noMatch: 'Nothing matches.',
+    unknownType: 'Unknown type',
+    pick: 'From the inventory',
+    pickNone: 'Not from the inventory',
   },
 
   locker: {
@@ -526,6 +567,7 @@ export const en = {
     climberKit: (name: string, n: number) => `${name}: ${n} minimum kit ${plural(n, 'item', 'items')} missing`,
     climberKitDetail: (items: string) => `${items}. Add them, or borrow them from a teammate in the kit badge next to the climber's name.`,
     fixAddMissing: 'Add missing',
+    retiredGear: (n: number) => `${n} ${plural(n, 'item is', 'items are')} past retirement on the trip date`,
   },
 
   kit: {

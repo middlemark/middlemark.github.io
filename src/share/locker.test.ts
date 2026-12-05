@@ -34,6 +34,14 @@ describe('gear locker files', () => {
     expect(mergeLocker(r.library, theirs)).toMatchObject({ added: 0, updated: 0, types: 0 });
   });
 
+  it('keeps inventory details and drops invalid ones', () => {
+    const item = { id: 'g_9', typeId: 'rope', name: 'Mammut 9.5', notes: '', attrs: {}, owner: 'Noa', count: 2, size: '60 m', serial: 'AB-12', manufactured: '2020-03-01', inspected: '2026-01-10', retireBy: '2030-03-01', condition: 'worn' as const };
+    const back = parseLockerFile(lockerToFile({ ...mine, items: [item] }));
+    expect(back.items[0]).toEqual(item);
+    const bad = parseLockerFile(JSON.stringify({ format: 'middlemark-locker', items: [{ typeId: 'rope', name: 'x', count: 'lots', manufactured: '1/2/2020', condition: 'great' }] }));
+    expect(bad.items[0]).toEqual({ id: expect.any(String), typeId: 'rope', name: 'x', notes: '', attrs: {}, owner: '' });
+  });
+
   it('rejects other files and skips rows without a type', () => {
     expect(() => parseLockerFile('{"format":"middlemark-trip"}')).toThrow(LockerFileError);
     expect(() => parseLockerFile('nope')).toThrow(LockerFileError);

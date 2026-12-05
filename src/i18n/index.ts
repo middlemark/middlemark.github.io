@@ -148,6 +148,8 @@ export function formatAlert(
       return { title: m.alerts.carriers(lines.length), detail: lines.map(itemName).join(', ') };
     case 'rack':
       return { title: m.alerts.rack(m.bolting[d.style]), detail: m.alerts.rackDetail };
+    case 'retired-gear':
+      return { title: m.alerts.retiredGear(lines.length), detail: lines.map(itemName).join(' · ') };
     case 'climber-kit': {
       const name = trip.climbers.find((c) => c.id === d.climberId)?.name ?? '';
       return {

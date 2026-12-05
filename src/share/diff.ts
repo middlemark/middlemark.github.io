@@ -154,7 +154,8 @@ export function applyDiff(data: DiffTrip): TripPlan {
 /** The trip with ids and timestamps removed and groups as positions, for exact comparison. */
 export function comparable(trip: TripPlan) {
   const { id: _id, createdAt: _c, updatedAt: _u, lines, ...rest } = trip;
-  return { ...rest, lines: lines.map(({ id: _l, groupId: _g, ...l }) => l), groups: groupShape(lines) };
+  // itemId links a row to this device's inventory; it isn't shared, so it isn't compared.
+  return { ...rest, lines: lines.map(({ id: _l, groupId: _g, itemId: _i, ...l }) => l), groups: groupShape(lines) };
 }
 
 /** JSON with object keys sorted, so equal trips compare equal whatever order fields were set in. */

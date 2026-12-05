@@ -23,7 +23,9 @@ export function tripForSharing(trip: TripPlan, library: Library): TripPlan {
   const have = new Set(trip.customTypes.map((t) => t.id));
   const used = new Set(trip.lines.map((l) => l.typeId));
   const extra = library.customTypes.filter((t) => used.has(t.id) && !have.has(t.id) && !BUILTIN_BY_ID.has(t.id));
-  return extra.length ? { ...trip, customTypes: [...trip.customTypes, ...extra.map((t) => ({ ...t }))] } : trip;
+  // Inventory links point into this device's gear locker: meaningless to anyone else.
+  const lines = trip.lines.some((l) => l.itemId) ? trip.lines.map(({ itemId: _i, ...l }) => l) : trip.lines;
+  return { ...trip, lines, customTypes: extra.length ? [...trip.customTypes, ...extra.map((t) => ({ ...t }))] : trip.customTypes };
 }
 
 const toBase64Url = (bytes: Uint8Array) => {

@@ -646,3 +646,31 @@ a.btn:hover { border-color: var(--ink-3); }
 [dir='rtl'] * { letter-spacing: normal !important; }
 [dir='rtl'] { --sans: system-ui, -apple-system, 'Segoe UI', 'Noto Sans Hebrew', 'Arial Hebrew', Arial, sans-serif; }
 .lang-switch button { padding-inline: 9px; font-weight: 700; }
+
+/* ── Inventory ──────────────────────────────────────────────── */
+.inventory { padding: 16px 18px; display: grid; gap: 12px; }
+.inventory-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.inventory-head h2 { margin: 0 0 4px; }
+.inventory-actions { display: flex; gap: 6px; align-items: center; }
+.inventory-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.inventory-tools input[type='search'] { flex: 1 1 160px; min-width: 0; }
+.inv-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--rule-2); }
+.inv-item.retire .inv-main b { color: var(--danger); }
+.inv-main { display: grid; gap: 2px; text-align: start; border: 1px solid var(--rule-2); background: var(--card); border-radius: 8px; padding: 8px 10px; min-width: 0; cursor: pointer; }
+.inv-main:hover { border-color: var(--rule); background: var(--hover); }
+.inv-main span { color: var(--ink-2); font-size: 13px; }
+.inv-main small { color: var(--ink-3); }
+.inv-notes { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inv-side { display: grid; gap: 4px; justify-items: end; }
+.inv-side button { font-size: 12px; padding: 3px 8px; }
+.inv-flag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.inv-flag.retire { color: var(--danger); background: var(--danger-soft); }
+.inv-flag.retireSoon { color: var(--warn); background: var(--warn-soft); }
+.inv-flag.inspect { color: var(--warn); background: var(--warn-soft); }
+.inv-form { border: 1px solid var(--rule); border-radius: 10px; padding: 12px; background: var(--paper); display: grid; gap: 10px; margin: 6px 0; }
+.inv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.inv-grid .span-2 { grid-column: span 2; }
+.inv-grid .span-all { grid-column: 1 / -1; }
+.inv-form-actions { display: flex; justify-content: space-between; gap: 8px; }
+.link-btn { border: none; background: none; padding: 2px 0; color: var(--ink-2); text-decoration: underline; font-size: 12px; justify-self: start; }
+@media (max-width: 720px) { .inv-grid { grid-template-columns: 1fr 1fr; } .inventory-head { grid-template-columns: 1fr; } }

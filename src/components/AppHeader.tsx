@@ -99,6 +99,9 @@ export function AppHeader() {
         <button role="radio" aria-checked={mode === 'pack'} className={mode === 'pack' ? 'on' : ''} onClick={() => setMode('pack')}>
           {H.pack}
         </button>
+        <button role="radio" aria-checked={mode === 'inventory'} className={mode === 'inventory' ? 'on' : ''} onClick={() => setMode('inventory')}>
+          {H.inventory}
+        </button>
       </div>
 
       <div className="header-actions">

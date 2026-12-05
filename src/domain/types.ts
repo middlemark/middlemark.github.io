@@ -78,7 +78,21 @@ export interface GearLockerItem {
   attrs: Record<string, string>;
   /** Owner's display name (climber names are per trip, so the locker keys by name). */
   owner: string;
+  /** How many of this exact item, e.g. 12 quickdraws. Absent = 1. */
+  count?: number;
+  size?: string;
+  serial?: string;
+  /** Dates as YYYY-MM-DD. */
+  manufactured?: string;
+  purchased?: string;
+  /** Last inspection. */
+  inspected?: string;
+  /** The manufacturer's or owner's retire-by date. */
+  retireBy?: string;
+  condition?: GearCondition;
 }
+
+export type GearCondition = 'good' | 'worn' | 'retire';
 
 /** Checklist Line Item: an active row inside a trip plan. */
 export interface ChecklistLine {
@@ -94,6 +108,8 @@ export interface ChecklistLine {
   packed: boolean;
   verified: boolean;
   carrier: Carrier;
+  /** The inventory item this row is (gear locker id); local to this device, not shared. */
+  itemId?: string;
   /**
    * Per-person rows: this climber uses a teammate's instead of bringing one. The teammate's row
    * covers it; this row isn't packed or counted. Absent when they bring their own.

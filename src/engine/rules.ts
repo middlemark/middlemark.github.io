@@ -1,5 +1,6 @@
 import { BUILTIN_BY_ID } from '../domain/catalog';
-import type { BoltingStyle, ChecklistLine, ClimberId, EquipmentType, PartySize, SectionId, TripPlan } from '../domain/types';
+import { gearDay, itemFlags } from '../domain/inventory';
+import type { BoltingStyle, ChecklistLine, ClimberId, EquipmentType, GearLockerItem, PartySize, SectionId, TripPlan } from '../domain/types';
 import { activeClimbers, activeLines, recommendedAnchorLockers } from './allocation';
 import { climberKit, mergeAdds, type KitAdd } from './kit';
 
@@ -25,7 +26,8 @@ export type AlertData =
   | { kind: 'anchor-lockers'; party: PartySize; have: number; need: number }
   | { kind: 'carriers' }
   | { kind: 'rack'; style: Exclude<BoltingStyle, 'bolted'> }
-  | { kind: 'climber-kit'; climberId: ClimberId; missing: string[] };
+  | { kind: 'climber-kit'; climberId: ClimberId; missing: string[] }
+  | { kind: 'retired-gear'; on: string };
 
 export interface Alert {
   /** The kind, plus the climber for per-climber alerts. */
@@ -121,7 +123,7 @@ export function computeReadiness(trip: TripPlan, rows: Row[], totals: Totals): R
 
 // ── Validation (non-blocking alerts) ─────────────────────────────
 
-export function evaluate(trip: TripPlan, rows: Row[], totals: Totals, types?: Map<string, EquipmentType>): Alert[] {
+export function evaluate(trip: TripPlan, rows: Row[], totals: Totals, types?: Map<string, EquipmentType>, items: GearLockerItem[] = []): Alert[] {
   const alerts: Alert[] = [];
   const push = (level: AlertLevel, data: AlertData, extra: Partial<Alert> = {}) =>
     alerts.push({ id: data.kind, level, data, ...extra });
@@ -210,7 +212,19 @@ export function evaluate(trip: TripPlan, rows: Row[], totals: Totals, types?: Ma
     }
   }
 
-  // 7. Rack hint for non-sport routes
+  // 7. Inventory gear past its retire-by date (or marked to retire) on the trip's day
+  if (items.length) {
+    const on = gearDay(trip.date);
+    const byId = new Map(items.map((i) => [i.id, i]));
+    const retired = bringing.filter((r) => {
+      const item = r.line.itemId ? byId.get(r.line.itemId) : undefined;
+      return !!item && itemFlags(item, on).includes('retire');
+    });
+    if (retired.length)
+      push(retired.some((r) => r.type.critical) ? 'danger' : 'warning', { kind: 'retired-gear', on }, { lineIds: retired.map((r) => r.line.id) });
+  }
+
+  // 8. Rack hint for non-sport routes
   if (trip.bolting !== 'bolted') {
     const hasRack = rows.some((r) => !r.type.builtin && r.type.section === 'shared' && r.type.subDomain === 'climbing' && r.line.qty > 0);
     if (!hasRack) push('info', { kind: 'rack', style: trip.bolting });
@@ -220,14 +234,14 @@ export function evaluate(trip: TripPlan, rows: Row[], totals: Totals, types?: Ma
 }
 
 /** Convenience: run the whole pipeline for a trip. */
-export function analyze(trip: TripPlan, types: Map<string, EquipmentType>) {
+export function analyze(trip: TripPlan, types: Map<string, EquipmentType>, items: GearLockerItem[] = []) {
   const rows = activeLines(trip, types);
   const totals = computeTotals(trip, rows);
   return {
     rows,
     totals,
     readiness: computeReadiness(trip, rows, totals),
-    alerts: evaluate(trip, rows, totals, types),
+    alerts: evaluate(trip, rows, totals, types, items),
     climbers: activeClimbers(trip),
   };
 }

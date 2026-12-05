@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 import type { ClimberId, ViewFilter } from '../domain/types';
 
-export type Mode = 'plan' | 'pack';
+export type Mode = 'plan' | 'pack' | 'inventory';
 
 export interface UIState {
   mode: Mode;

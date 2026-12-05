@@ -1,5 +1,5 @@
 import { BUILTIN_BY_ID } from '../domain/catalog';
-import type { EquipmentType, GearLockerItem, Library } from '../domain/types';
+import type { EquipmentType, GearCondition, GearLockerItem, Library } from '../domain/types';
 import { uid } from '../engine/allocation';
 
 /**
@@ -27,6 +27,20 @@ export function lockerFileName(stamp = new Date()): string {
 }
 
 const str = (v: unknown, max = 500) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const date = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
+const CONDITIONS: GearCondition[] = ['good', 'worn', 'retire'];
+
+/** The optional inventory details, kept only when valid; absent ones stay absent. */
+function details(i: Partial<GearLockerItem> | undefined): Partial<GearLockerItem> {
+  const out: Partial<GearLockerItem> = {};
+  const count = Number(i?.count);
+  if (Number.isInteger(count) && count > 1 && count < 10_000) out.count = count;
+  if (str(i?.size, 40)) out.size = str(i?.size, 40);
+  if (str(i?.serial, 80)) out.serial = str(i?.serial, 80);
+  for (const k of ['manufactured', 'purchased', 'inspected', 'retireBy'] as const) if (date(i?.[k])) out[k] = date(i?.[k]);
+  if (CONDITIONS.includes(i?.condition as GearCondition)) out.condition = i!.condition;
+  return out;
+}
 
 function cleanAttrs(v: unknown): Record<string, string> {
   if (!v || typeof v !== 'object') return {};
@@ -59,6 +73,7 @@ export function parseLockerFile(text: string): { items: GearLockerItem[]; custom
       notes: str(i?.notes, 2000),
       attrs: cleanAttrs(i?.attrs),
       owner: str(i?.owner, 120),
+      ...details(i),
     }))
     .filter((i) => i.typeId && i.name);
   // An item whose type isn't in the file is kept: the receiver may have that type already.

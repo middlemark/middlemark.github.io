@@ -1,4 +1,5 @@
 import { UNIT_META, type ChecklistLine, type ClimberId, type EquipmentType } from '../domain/types';
+import { gearDay, itemFlags } from '../domain/inventory';
 import { attrLabel, typeText, useT } from '../i18n';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
@@ -28,11 +29,25 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
     : 0;
   const inLocker = library.items.some((i) => i.typeId === type.id && trimmed && i.name.trim().toLowerCase() === trimmed.toLowerCase());
 
+  // Inventory items of this type, the climber's own first.
+  const mine = (i: { owner: string }) => !!ownerName && i.owner.trim().toLowerCase() === ownerName.trim().toLowerCase();
+  const choices = library.items.filter((i) => i.typeId === type.id).sort((a, b) => Number(mine(b)) - Number(mine(a)));
+  const linked = library.items.find((i) => i.id === line.itemId);
+  const linkedFlags = linked ? itemFlags(linked, gearDay(trip.date)) : [];
+  const I = m.inventory;
+
+  /** Use an inventory item for this row: its name, notes and specs, and a link for its dates. */
+  const pick = (id: string) => {
+    const item = library.items.find((i) => i.id === id);
+    if (!item) return update({ itemId: undefined });
+    update({ itemId: item.id, name: item.name, notes: item.notes || line.notes, attrs: { ...line.attrs, ...item.attrs } });
+  };
+
   const onName = (name: string) => {
-    // Auto-fill technical notes/specs when the name matches a gear locker item.
-    const match = library.items.find((i) => i.typeId === type.id && i.name === name);
-    if (match) update({ name, notes: match.notes || line.notes, attrs: { ...line.attrs, ...match.attrs } });
-    else update({ name });
+    // Auto-fill technical notes/specs when the name matches a gear locker item, and link it.
+    const match = choices.find((i) => i.name === name);
+    if (match) update({ name, itemId: match.id, notes: match.notes || line.notes, attrs: { ...line.attrs, ...match.attrs } });
+    else update({ name, itemId: undefined });
   };
 
   return (
@@ -42,6 +57,19 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
           <span>{E.name}</span>
           <input list={lockerListId(type.id)} placeholder={text.hint ?? E.namePlaceholder} value={line.name} onChange={(e) => onName(e.target.value)} />
         </label>
+        {choices.length > 0 && (
+          <label className="field">
+            <span>{I.pick}</span>
+            <select value={linked ? linked.id : ''} onChange={(e) => pick(e.target.value)}>
+              <option value="">{I.pickNone}</option>
+              {choices.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {[i.name, i.owner, itemFlags(i, gearDay(trip.date)).length ? '⚠' : ''].filter(Boolean).join(' · ')}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="field qty-field">
           <span>{type.unit === 'count' ? E.qty : m.units[type.unit].short}</span>
           <input
@@ -108,6 +136,7 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
         )}
       </div>
 
+      {linkedFlags.length > 0 && <p className="borrow-note warn">⚠ {linkedFlags.map((f) => I.flags[f]).join(' · ')}</p>}
       {lender && <p className="borrow-note">{E.borrowedNote(lender.name)}</p>}
       {lender && lenderHas < lenderNeeds && (
         <p className="borrow-note warn">

@@ -54,6 +54,8 @@ export type Action =
   | { type: 'locker/save'; item: Omit<GearLockerItem, 'id'> }
   | { type: 'locker/update'; id: string; patch: Partial<Omit<GearLockerItem, 'id'>> }
   | { type: 'locker/remove'; id: string }
+  /** A new inventory item, even when one with the same name exists (two of the same rope). */
+  | { type: 'inventory/add'; item: GearLockerItem }
   /** Saved gear and gear types after merging a received locker file. */
   | { type: 'locker/setGear'; items: Library['items']; customTypes: Library['customTypes'] }
   | { type: 'trip/location'; location: TripLocation | undefined }
@@ -238,6 +240,8 @@ export function reducer(state: State, action: Action): State {
       };
     case 'locker/setGear':
       return { ...state, library: { ...state.library, items: action.items, customTypes: action.customTypes } };
+    case 'inventory/add':
+      return { ...state, library: { ...state.library, items: [...state.library.items, action.item] } };
     case 'locker/remove':
       return {
         ...state,

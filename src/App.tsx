@@ -12,6 +12,7 @@ import { TripDetails } from './components/TripDetails';
 import { LocationPanel } from './components/LocationPanel';
 import { SectionPanel } from './components/SectionPanel';
 import { LineDrawer } from './components/LineDrawer';
+import { InventoryView } from './components/InventoryView';
 import { PackView } from './components/PackView';
 import { GearLocker, LockerDatalists } from './components/GearLocker';
 import { PrintSheet } from './components/PrintSheet';
@@ -54,7 +55,7 @@ export default function App() {
   const trip = activeTrip(state)!;
   const view = useMemo<TripView>(() => {
     const types = typeIndex(trip, state.library);
-    const analysis = analyze(trip, types);
+    const analysis = analyze(trip, types, state.library.items);
     const flagged = new Set(analysis.alerts.flatMap((a) => a.lineIds ?? []));
     return { trip, library: state.library, types, analysis, flagged, filter };
   }, [trip, state.library, filter]);
@@ -82,7 +83,7 @@ export default function App() {
           <div className={`app screen-only mode-${mode} ${ui.drawerGroup && mode === 'plan' ? 'drawer-open' : ''}`}>
             <div className="topbar">
               <AppHeader />
-              <StatusStrip />
+              {mode !== 'inventory' && <StatusStrip />}
             </div>
             <main>
               {mode === 'plan' ? (
@@ -93,8 +94,10 @@ export default function App() {
                     <SectionPanel key={s} section={s} />
                   ))}
                 </>
-              ) : (
+              ) : mode === 'pack' ? (
                 <PackView />
+              ) : (
+                <InventoryView />
               )}
             </main>
             <footer className="app-footer">

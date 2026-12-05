@@ -438,12 +438,10 @@ export const en = {
 
   inventory: {
     title: 'My inventory',
-    intro: "Your own gear with its details and dates. Pick items into a trip from a gear row's side panel. Stored only on this device; share it with Share….",
+    intro: "Your own gear with its details and dates, to add your stuff to trips: pick an item in a gear row's side panel. Private: it stays on this device. A trip you share carries only the item's name and notes.",
     add: '+ Add item',
     edit: 'Edit',
     search: 'Search',
-    allOwners: 'Everyone',
-    owner: 'Owner',
     type: 'Type',
     name: 'Brand / model',
     count: 'How many',
@@ -467,7 +465,7 @@ export const en = {
     inspectedOn: (d: string) => `inspected ${d}`,
     retireOn: (d: string) => `retire by ${d}`,
     flags: { retire: 'Retire', retireSoon: 'Retire soon', inspect: 'Inspection due' } as Record<ItemFlag, string>,
-    empty: 'No gear yet. Add your first item, or import a gear locker file from Share….',
+    empty: 'No gear yet. Add your first item, or restore a backup.',
     noMatch: 'Nothing matches.',
     unknownType: 'Unknown type',
     pick: 'From the inventory',
@@ -476,14 +474,12 @@ export const en = {
 
   locker: {
     title: 'My Gear Locker',
-    share: 'Share…',
-    send: 'Send the gear locker',
-    sendHint: 'Saved gear and your own gear types, as a file (crags are shared separately)',
-    download: 'Download the gear locker',
-    downloadHint: 'A backup, or to move it to another device',
-    importFile: 'Import a gear locker file…',
-    importHint: 'Adds what’s new and updates what you already have',
-    downloaded: 'Gear locker file downloaded',
+    share: 'Backup…',
+    download: 'Download a backup',
+    downloadHint: 'Your inventory and gear types, to keep or move to another device of yours',
+    importFile: 'Restore from a backup…',
+    importHint: 'Adds what’s missing and updates what you already have',
+    downloaded: 'Backup downloaded',
     imported: (added: number, updated: number, types: number) =>
       [added && `${added} added`, updated && `${updated} updated`, types && `${types} gear ${types === 1 ? 'type' : 'types'} added`].filter(Boolean).join(', '),
     importNothing: 'Nothing new: you already have everything in that file',

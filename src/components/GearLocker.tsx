@@ -104,7 +104,7 @@ export function GearLocker({ onClose }: { onClose: () => void }) {
 }
 
 
-/** Share the gear locker (saved gear and own gear types) as a file, or merge one in. */
+/** Back up the inventory (and own gear types) to a file, or restore one. Private: no sending to others. */
 export function LockerShareMenu() {
   const { state, dispatch } = useStore();
   const { toast } = useUI();
@@ -113,19 +113,6 @@ export function LockerShareMenu() {
   const fileRef = useRef<HTMLInputElement>(null);
   const { library } = state;
   const empty = !library.items.length && !library.customTypes.length;
-
-  const send = async () => {
-    const name = lockerFileName();
-    const text = lockerToFile(library);
-    const file = new File([text], name, { type: 'application/json' });
-    try {
-      if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file], title: L.title });
-    } catch (err) {
-      if ((err as Error)?.name === 'AbortError') return;
-    }
-    download(name, text, 'application/json');
-    toast(L.downloaded);
-  };
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -148,10 +135,6 @@ export function LockerShareMenu() {
               <p className="menu-note">{L.emptyShare}</p>
             ) : (
               <>
-                <button role="menuitem" onClick={() => (close(), send())}>
-                  <b>{L.send}</b>
-                  <small>{L.sendHint}</small>
-                </button>
                 <button role="menuitem" onClick={() => (close(), download(lockerFileName(), lockerToFile(library), 'application/json'), toast(L.downloaded))}>
                   <b>{L.download}</b>
                   <small>{L.downloadHint}</small>

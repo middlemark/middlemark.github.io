@@ -59,7 +59,7 @@ export function LineDrawer({ groupId }: { groupId: string }) {
                 <span>{D.carriedBy}</span>
                 <CarrierPicker line={lines[0]} />
               </div>
-              <LineEditor line={lines[0]} type={type} ownerName="" />
+              <LineEditor line={lines[0]} type={type} />
             </section>
           ) : (
             perClimber.map(({ c, line }, i) => (
@@ -69,7 +69,7 @@ export function LineDrawer({ groupId }: { groupId: string }) {
                   {c.name}
                 </h3>
                 {line ? (
-                  <LineEditor line={line} type={type} ownerName={c.name} />
+                  <LineEditor line={line} type={type} />
                 ) : (
                   <p className="empty">{D.notOnList(c.name)}</p>
                 )}

@@ -12,14 +12,13 @@ import { LockerShareMenu } from './GearLocker';
 const CONDITIONS: GearCondition[] = ['good', 'worn', 'retire'];
 const FLAG_ORDER: ItemFlag[] = ['retire', 'retireSoon', 'inspect'];
 
-/** Personal gear inventory: every item with its details and dates, grouped by gear type. */
+/** The user's own gear, private to this device: every item with its details and dates, grouped by gear type. */
 export function InventoryView() {
   const { state } = useStore();
-  const { types, trip } = useTripView();
+  const { types } = useTripView();
   const m = useT();
   const I = m.inventory;
   const items = state.library.items;
-  const [owner, setOwner] = useState('');
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
 
@@ -27,12 +26,10 @@ export function InventoryView() {
     const t = types.get(typeId);
     return t ? typeText(t, m).label : I.unknownType;
   };
-  const owners = [...new Set([...items.map((i) => i.owner.trim()), ...trip.climbers.slice(0, trip.partySize).map((c) => c.name.trim())].filter(Boolean))];
   const q = query.trim().toLowerCase();
   const shown = items.filter(
     (i) =>
-      (!owner || i.owner.trim() === owner) &&
-      (!q || [i.name, i.notes, i.serial, i.size, i.owner, label(i.typeId)].some((v) => v?.toLowerCase().includes(q))),
+      !q || [i.name, i.notes, i.serial, i.size, label(i.typeId)].some((v) => v?.toLowerCase().includes(q)),
   );
   const groups = new Map<string, GearLockerItem[]>();
   for (const i of shown) groups.set(i.typeId, [...(groups.get(i.typeId) ?? []), i]);
@@ -55,14 +52,6 @@ export function InventoryView() {
       </header>
 
       <div className="inventory-tools">
-        <select aria-label={I.owner} value={owner} onChange={(e) => setOwner(e.target.value)}>
-          <option value="">{I.allOwners}</option>
-          {owners.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
         <input type="search" aria-label={I.search} placeholder={I.search} value={query} onChange={(e) => setQuery(e.target.value)} />
         {flagCounts.map(([f, n]) => (
           <span key={f} className={`inv-flag ${f}`}>
@@ -71,7 +60,7 @@ export function InventoryView() {
         ))}
       </div>
 
-      {editing === 'new' && <ItemForm owners={owners} defaultOwner={owner} onDone={() => setEditing(null)} />}
+      {editing === 'new' && <ItemForm onDone={() => setEditing(null)} />}
 
       {!items.length && editing !== 'new' && <p className="empty">{I.empty}</p>}
       {items.length > 0 && !shown.length && <p className="empty">{I.noMatch}</p>}
@@ -81,7 +70,7 @@ export function InventoryView() {
           <h3>{label(typeId)}</h3>
           {list.map((i) =>
             editing === i.id ? (
-              <ItemForm key={i.id} item={i} owners={owners} onDone={() => setEditing(null)} />
+              <ItemForm key={i.id} item={i} onDone={() => setEditing(null)} />
             ) : (
               <ItemCard key={i.id} item={i} onEdit={() => setEditing(i.id)} />
             ),
@@ -105,7 +94,7 @@ function ItemCard({ item, onEdit }: { item: GearLockerItem; onEdit: () => void }
     item.inspected && I.inspectedOn(formatDate(item.inspected)),
     item.retireBy && I.retireOn(formatDate(item.retireBy)),
   ].filter(Boolean);
-  const details = [item.owner, item.count && item.count > 1 && `×${item.count}`, item.size, item.serial && `#${item.serial}`, item.condition && item.condition !== 'good' && I.conditions[item.condition]].filter(Boolean);
+  const details = [item.count && item.count > 1 && `×${item.count}`, item.size, item.serial && `#${item.serial}`, item.condition && item.condition !== 'good' && I.conditions[item.condition]].filter(Boolean);
 
   return (
     <div className={`inv-item ${flags.includes('retire') ? 'retire' : ''}`}>
@@ -130,14 +119,14 @@ function ItemCard({ item, onEdit }: { item: GearLockerItem; onEdit: () => void }
 }
 
 /** Add or edit one item. Changes apply on Save. */
-function ItemForm({ item, owners, defaultOwner = '', onDone }: { item?: GearLockerItem; owners: string[]; defaultOwner?: string; onDone: () => void }) {
+function ItemForm({ item, onDone }: { item?: GearLockerItem; onDone: () => void }) {
   const { dispatch } = useStore();
   const { types } = useTripView();
   const m = useT();
   const I = m.inventory;
   const typeList = [...types.values()].sort((a, b) => typeText(a, m).label.localeCompare(typeText(b, m).label, m.numberLocale));
   const [d, setD] = useState<GearLockerItem>(
-    item ?? { id: uid('g_'), typeId: typeList[0]?.id ?? '', name: '', notes: '', attrs: {}, owner: defaultOwner },
+    item ?? { id: uid('g_'), typeId: typeList[0]?.id ?? '', name: '', notes: '', attrs: {}, owner: '' },
   );
   const set = (patch: Partial<GearLockerItem>) => setD((x) => ({ ...x, ...patch }));
   const text = (k: 'size' | 'serial') => (e: React.ChangeEvent<HTMLInputElement>) => set({ [k]: e.target.value || undefined });
@@ -154,7 +143,7 @@ function ItemForm({ item, owners, defaultOwner = '', onDone }: { item?: GearLock
 
   const save = () => {
     if (!d.name.trim() || !d.typeId) return;
-    const clean = { ...d, name: d.name.trim(), owner: d.owner.trim() };
+    const clean = { ...d, name: d.name.trim() };
     if (item) dispatch({ type: 'locker/update', id: item.id, patch: clean });
     else dispatch({ type: 'inventory/add', item: clean });
     onDone();
@@ -182,15 +171,6 @@ function ItemForm({ item, owners, defaultOwner = '', onDone }: { item?: GearLock
         <label className="field span-2">
           <span>{I.name}</span>
           <input required value={d.name} placeholder={m.locker.namePlaceholder} onChange={(e) => set({ name: e.target.value })} />
-        </label>
-        <label className="field">
-          <span>{I.owner}</span>
-          <input list="inventory-owners" value={d.owner} onChange={(e) => set({ owner: e.target.value })} />
-          <datalist id="inventory-owners">
-            {owners.map((o) => (
-              <option key={o} value={o} />
-            ))}
-          </datalist>
         </label>
         <label className="field">
           <span>{I.count}</span>

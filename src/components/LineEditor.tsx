@@ -6,7 +6,7 @@ import { useTripView } from '../state/tripContext';
 import { lockerListId } from './lockerListId';
 
 /** All editable fields of one checklist line (used inside the drawer). */
-export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; type: EquipmentType; ownerName: string }) {
+export function LineEditor({ line, type }: { line: ChecklistLine; type: EquipmentType }) {
   const { dispatch } = useStore();
   const { library, analysis, trip } = useTripView();
   const update = (patch: Partial<ChecklistLine>) => dispatch({ type: 'line/update', id: line.id, patch });
@@ -29,9 +29,8 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
     : 0;
   const inLocker = library.items.some((i) => i.typeId === type.id && trimmed && i.name.trim().toLowerCase() === trimmed.toLowerCase());
 
-  // Inventory items of this type, the climber's own first.
-  const mine = (i: { owner: string }) => !!ownerName && i.owner.trim().toLowerCase() === ownerName.trim().toLowerCase();
-  const choices = library.items.filter((i) => i.typeId === type.id).sort((a, b) => Number(mine(b)) - Number(mine(a)));
+  // The user's own inventory items of this type, to put their gear on any climber's row.
+  const choices = library.items.filter((i) => i.typeId === type.id);
   const linked = library.items.find((i) => i.id === line.itemId);
   const linkedFlags = linked ? itemFlags(linked, gearDay(trip.date)) : [];
   const I = m.inventory;
@@ -64,7 +63,7 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
               <option value="">{I.pickNone}</option>
               {choices.map((i) => (
                 <option key={i.id} value={i.id}>
-                  {[i.name, i.owner, itemFlags(i, gearDay(trip.date)).length ? '⚠' : ''].filter(Boolean).join(' · ')}
+                  {[i.name, i.size, itemFlags(i, gearDay(trip.date)).length ? '⚠' : ''].filter(Boolean).join(' · ')}
                 </option>
               ))}
             </select>
@@ -155,7 +154,7 @@ export function LineEditor({ line, type, ownerName }: { line: ChecklistLine; typ
           className={inLocker ? 'saved' : ''}
           title={trimmed ? E.saveTitle : E.nameFirst}
           onClick={() =>
-            dispatch({ type: 'locker/save', item: { typeId: type.id, name: trimmed, notes: line.notes, attrs: line.attrs, owner: ownerName } })
+            dispatch({ type: 'locker/save', item: { typeId: type.id, name: trimmed, notes: line.notes, attrs: line.attrs, owner: '' } })
           }
         >
           {inLocker ? E.inLocker : E.saveToLocker}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 /** Small popover menu that closes on outside click or Escape. */
 export function Menu({
@@ -16,6 +16,25 @@ export function Menu({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+
+  // Keep the open menu on screen: shift it back when it would stick out past either edge.
+  useLayoutEffect(() => {
+    const el = pop.current;
+    if (!open || !el) return;
+    el.style.translate = '';
+    // Page coordinates: an overflowing menu may already have scrolled the page sideways.
+    const r = el.getBoundingClientRect();
+    const left = r.left + window.scrollX;
+    const right = r.right + window.scrollX;
+    const width = document.documentElement.clientWidth;
+    const margin = 8;
+    const shift = left < margin ? margin - left : right > width - margin ? width - margin - right : 0;
+    if (shift) {
+      el.style.translate = `${shift}px 0`;
+      if (window.scrollX) window.scrollTo(0, window.scrollY);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -35,7 +54,7 @@ export function Menu({
         {trigger}
       </button>
       {open && (
-        <div className={`menu align-${align}`} role="menu">
+        <div className={`menu align-${align}`} role="menu" ref={pop}>
           {children(() => setOpen(false))}
         </div>
       )}

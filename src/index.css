@@ -793,3 +793,23 @@ a.btn:hover { border-color: var(--ink-3); }
 .menu-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; }
 .menu-row .icon { color: var(--ink-3); }
 .menu-row .icon:hover { color: var(--danger); }
+
+/* ── Safety card ─────────────────────────────────────────── */
+.safety-panel { border-inline-start: 4px solid var(--danger); padding: 12px 16px; }
+.safety-panel summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; cursor: pointer; }
+.safety-panel summary h2 { margin: 0; font-size: 18px; }
+.safety-why { color: var(--ink-2); font-size: 13.5px; }
+.safety-body { display: grid; gap: 10px; margin-top: 10px; }
+.safety-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 16px; margin: 0; }
+.safety-preview > div { display: grid; gap: 1px; }
+.safety-preview dt { font-size: 12px; color: var(--ink-3); font-weight: 600; }
+.safety-preview dd { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.safety-preview .strong dd { font-weight: 800; font-size: 15.5px; }
+.safety-numbers { margin: 0; font-size: 13px; color: var(--ink-2); }
+.safety-gaps { margin: 0; font-size: 13.5px; color: var(--warn); font-weight: 600; }
+.safety-gaps .link-btn { font-weight: 700; }
+.safety-ready { margin: 0; font-size: 13.5px; color: var(--ok, #2e7d32); font-weight: 600; }
+.safety-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.safety-reminder { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 10px 14px; border-inline-start: 4px solid var(--danger); margin-bottom: 12px; }
+.safety-reminder p { margin: 2px 0 0; }
+.safety-reminder > button, .safety-actions button { white-space: nowrap; flex-shrink: 0; }

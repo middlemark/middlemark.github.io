@@ -236,7 +236,7 @@ export function LocationPanel() {
           />
         </div>
 
-        <div className="location-search">
+        <div className="location-search" id="trip-location">
           <label className="field">
             <span>{L10n.search}</span>
             <input

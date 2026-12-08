@@ -1,3 +1,4 @@
+import { SafetyReminder } from './SafetyPanel';
 import { computeLoads, kg } from '../engine/weight';
 import { useState } from 'react';
 import { SUB_DOMAINS, type ChecklistLine, type ClimberId, type EquipmentType, type SectionId } from '../domain/types';
@@ -37,6 +38,7 @@ export function PackView() {
 
   return (
     <div className="pack">
+      <SafetyReminder />
       <div className="pack-head card">
         <div className="pack-climbers" role="tablist" aria-label={P.whose}>
           {climbers.map((c, i) => (

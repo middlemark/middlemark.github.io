@@ -37,6 +37,20 @@ export function safetyCard(trip: TripPlan, m: Messages, weather?: DayWeather): S
   return { title: S.title(trip.name), rows, emergency: S.numbers, advice: base ? S.advice : S.adviceNoPoint };
 }
 
+export type SafetyGap = 'startTime' | 'base' | 'names';
+
+/** Climber names still the defaults ("Climber 1", "מטפס/ת 1"). */
+const DEFAULT_NAME = /^(Climber|מטפס\/ת) \d$/;
+
+/** What the card is missing to be useful to rescuers. */
+export function safetyGaps(trip: TripPlan): SafetyGap[] {
+  const gaps: SafetyGap[] = [];
+  if (!trip.startTime) gaps.push('startTime');
+  if (!trip.location?.base) gaps.push('base');
+  if (trip.climbers.slice(0, trip.partySize).some((c) => !c.name.trim() || DEFAULT_NAME.test(c.name.trim()))) gaps.push('names');
+  return gaps;
+}
+
 /** The card as a message. */
 export function safetyText(card: SafetyCard, m: Messages): string {
   return [

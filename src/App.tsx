@@ -18,6 +18,7 @@ import { PackView } from './components/PackView';
 import { GearLocker, LockerDatalists } from './components/GearLocker';
 import { PrintSheet } from './components/PrintSheet';
 import { SafetySheet } from './components/SafetySheet';
+import { SafetyPanel } from './components/SafetyPanel';
 import { SharedTripDialog } from './components/SharedTripDialog';
 import { WhoAmIDialog } from './components/WhoAmIDialog';
 import { useTripForecast } from './weather/useForecast';
@@ -118,6 +119,7 @@ export default function App() {
                 <>
                   <TripDetails />
                   <LocationPanel />
+                  <SafetyPanel />
                   {SECTIONS.map((s) => (
                     <SectionPanel key={s} section={s} />
                   ))}

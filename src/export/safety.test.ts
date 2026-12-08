@@ -3,7 +3,7 @@ import { createTrip } from '../engine/allocation';
 import { tripDaylight } from '../engine/daylight';
 import { en } from '../i18n/en';
 import { hhmm } from '../weather/sun';
-import { safetyCard, safetyText } from './safety';
+import { safetyCard, safetyGaps, safetyText } from './safety';
 
 describe('safety card', () => {
   const lib = { items: [], customTypes: [], crags: [] };
@@ -28,6 +28,13 @@ describe('safety card', () => {
     expect(text).toContain(en.safety.advice);
     const light = tripDaylight(trip)!;
     expect(text).toContain(hhmm(light.sunset));
+  });
+
+  it('lists what the card is missing', () => {
+    expect(safetyGaps(trip)).toEqual(['names']);
+    const named = { ...trip, climbers: trip.climbers.map((c, i) => ({ ...c, name: ['Noa', 'Dan', 'Lior'][i] })) };
+    expect(safetyGaps(named)).toEqual([]);
+    expect(safetyGaps({ ...named, startTime: undefined, location: undefined })).toEqual(['startTime', 'base']);
   });
 
   it('works without a start time or a point', () => {

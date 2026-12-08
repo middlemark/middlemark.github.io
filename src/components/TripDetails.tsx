@@ -45,7 +45,7 @@ export function TripDetails() {
         </label>
         <label className="field">
           <span>{T.startTime}</span>
-          <input type="time" value={trip.startTime ?? ''} onChange={(e) => meta({ startTime: e.target.value || undefined })} />
+          <input id="trip-start-time" type="time" value={trip.startTime ?? ''} onChange={(e) => meta({ startTime: e.target.value || undefined })} />
         </label>
         <label className="field">
           <span>{T.duration}</span>
@@ -74,7 +74,7 @@ export function TripDetails() {
 
       <TripLinks />
 
-      <div className="party">
+      <div className="party" id="trip-party">
         <div className="field">
           <span>{T.party}</span>
           <div className="segmented" role="radiogroup" aria-label={T.partySize}>

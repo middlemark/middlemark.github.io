@@ -764,3 +764,4 @@ a.btn:hover { border-color: var(--ink-3); }
 .sun-line { margin: 0; padding: 0 18px 12px; font-size: 13px; color: var(--ink-2); }
 .sun-line.dark { color: var(--warn); font-weight: 600; }
 @media (max-width: 760px) { .sun-line { padding: 0 14px 12px; } }
+.field-note { color: var(--ink-3); font-size: 12px; line-height: 1.35; }

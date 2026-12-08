@@ -7,6 +7,7 @@ import { formatDate } from '../i18n/date';
 import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { DateField } from './DateField';
+import { addYears, lifespanOf } from '../domain/lifespan';
 import { LockerShareMenu } from './GearLocker';
 
 const CONDITIONS: GearCondition[] = ['good', 'worn', 'retire'];
@@ -136,10 +137,9 @@ function ItemForm({ item, onDone }: { item?: GearLockerItem; onDone: () => void 
       <DateField value={d[k] ?? ''} max={max} label={I[k]} onChange={(v) => set({ [k]: v || undefined })} />
     </label>
   );
-  const tenYears = () => {
-    const from = d.manufactured ?? d.purchased;
-    if (from) set({ retireBy: `${Number(from.slice(0, 4)) + 10}${from.slice(4)}` });
-  };
+  // The manufacturer's lifespan for this type of gear, counted from manufacture.
+  const life = lifespanOf(d.typeId);
+  const suggested = life?.kind === 'textile' && d.manufactured ? addYears(d.manufactured, life.years) : undefined;
 
   const save = () => {
     if (!d.name.trim() || !d.typeId) return;
@@ -204,11 +204,13 @@ function ItemForm({ item, onDone }: { item?: GearLockerItem; onDone: () => void 
         </div>
         <div className="field">
           {dateField('retireBy')}
-          {(d.manufactured || d.purchased) && (
-            <button type="button" className="link-btn" onClick={tenYears}>
-              {I.tenYears}
+          {suggested && suggested !== d.retireBy && (
+            <button type="button" className="link-btn" onClick={() => set({ retireBy: suggested })}>
+              {I.suggestRetire(life!.kind === 'textile' ? life!.years : 0, formatDate(suggested))}
             </button>
           )}
+          {life?.kind === 'textile' && !d.manufactured && <small className="field-note">{I.needsMade}</small>}
+          {life?.kind === 'metal' && <small className="field-note">{I.metalLife}</small>}
         </div>
         <label className="field span-all">
           <span>{I.notes}</span>

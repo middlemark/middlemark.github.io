@@ -36,7 +36,8 @@ export type Action =
   | { type: 'trip/duplicate'; m: Messages }
   | { type: 'locale/apply'; locale: Locale }
   | { type: 'trip/delete'; locale: Locale }
-  | { type: 'trip/import'; trip: TripPlan }
+  /** `id` lets the caller know the new trip's id (to ask who the user is on it). */
+  | { type: 'trip/import'; trip: TripPlan; id?: string }
   /** A trip received from someone: replaces our copy with the same id, or is added under that id. */
   | { type: 'trip/receive'; trip: TripPlan }
   | { type: 'trip/meta'; patch: TripMeta }
@@ -126,7 +127,7 @@ export function reducer(state: State, action: Action): State {
       return init({ ...state, trips, activeTripId: trips[0]?.id ?? null }, action.locale);
     }
     case 'trip/import': {
-      const trip = { ...migrateTrip(action.trip), id: uid('t_'), updatedAt: Date.now() };
+      const trip = { ...migrateTrip(action.trip), id: action.id ?? uid('t_'), updatedAt: Date.now() };
       return { ...state, trips: [...state.trips, trip], activeTripId: trip.id };
     }
     case 'trip/receive': {

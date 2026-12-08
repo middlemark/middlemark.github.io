@@ -379,6 +379,22 @@ export const en = {
     packInPack: 'Mark packing in the Pack view',
   },
 
+  me: {
+    title: 'Who are you on this trip?',
+    intro: 'The Pack view then opens on your list and your column is marked. Saved only on this device, never sent with the trip.',
+    notInGroup: "I'm not in the group, only planning",
+    later: 'Later',
+    me: 'Me',
+    meTag: '(me)',
+    thisIsMe: "That's me",
+    planner: 'Planning',
+    unset: 'Who am I?',
+    chipTitle: 'Who you are on this trip (this device only)',
+    plannerOnly: "I'm not in the group, only planning",
+    pickWhose: 'Whose list?',
+    pickWhoseHint: 'You plan this trip without climbing: choose a climber to see their packing list.',
+  },
+
   carrier: {
     label: 'Carrier',
     split: 'Split load',

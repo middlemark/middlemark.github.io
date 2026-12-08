@@ -1,3 +1,5 @@
+import type { ClimberId } from '../domain/types';
+import { useUI } from '../state/uiContext';
 import { DateField } from './DateField';
 import { formatDate } from '../i18n/date';
 import type { BoltingStyle, PartySize, Role } from '../domain/types';
@@ -11,6 +13,7 @@ import { initials } from './initials';
 
 /** Trip configuration: metadata, party size and climber profiles. */
 export function TripDetails() {
+  const { me, setMe } = useUI();
   const { dispatch } = useStore();
   const { trip, analysis } = useTripView();
   const m = useT();
@@ -76,7 +79,7 @@ export function TripDetails() {
         {analysis.climbers.map((c, i) => {
           const r = analysis.readiness.byClimber[c.id];
           return (
-            <div className="climber-chip" key={c.id}>
+            <div className={`climber-chip ${me === c.id ? 'me' : ''}`} key={c.id}>
               <span className={`avatar a${i}`} aria-hidden="true">
                 {initials(c.name, i)}
               </span>
@@ -98,10 +101,17 @@ export function TripDetails() {
               <div className="climber-status">
                 <Meter pct={r.pct} small />
                 <KitBadge climber={c} />
+                <button className={`me-toggle ${me === c.id ? 'on' : ''}`} aria-pressed={me === c.id} onClick={() => setMe(me === c.id ? undefined : (c.id as ClimberId))}>
+                  {me === c.id ? `✓ ${m.me.me}` : m.me.thisIsMe}
+                </button>
               </div>
             </div>
           );
         })}
+        <label className="check me-planner">
+          <input type="checkbox" checked={me === 'none'} onChange={(e) => setMe(e.target.checked ? 'none' : undefined)} />
+          {m.me.plannerOnly}
+        </label>
       </div>
     </details>
   );

@@ -23,7 +23,10 @@ export function GearMatrix({ section, domain }: { section: SectionId; domain: Su
   const groups = groupRows(analysis.rows.filter((r) => r.type.section === section && r.type.subDomain === domain));
   const personal = groups.filter((g) => g.type.allocation === 'perPerson' && g.rows.some((r) => r.line.climberId));
   const team = groups.filter((g) => !g.rows[0].line.climberId);
-  const style = { '--n': climbers.length } as CSSProperties;
+  const { me } = useUI();
+  const at = climbers.findIndex((c) => c.id === me);
+  // My column is tinted by position (grid column 2 + my index), in head and rows alike.
+  const style = { '--n': climbers.length, '--me-col': at >= 0 ? at + 2 : 0 } as CSSProperties;
 
   return (
     <div className={`matrix matrix-${domain}`} style={style}>
@@ -31,9 +34,10 @@ export function GearMatrix({ section, domain }: { section: SectionId; domain: Su
         <h3>{m.domains[domain]}</h3>
         {personal.length > 0 &&
           climbers.map((c, i) => (
-            <span className="col-head" key={c.id} title={c.name}>
+            <span className={`col-head ${me === c.id ? 'me' : ''}`} key={c.id} title={me === c.id ? `${c.name} ${m.me.meTag}` : c.name}>
               <span className={`avatar a${i}`}>{initials(c.name, i)}</span>
               <span className="col-name">{c.name}</span>
+              {me === c.id && <span className="col-me">{m.me.me}</span>}
             </span>
           ))}
       </div>
@@ -109,6 +113,7 @@ function RowLabel({ group, name, qty }: { group: Group; name?: string; qty?: str
 }
 
 function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] }) {
+  const { me } = useUI();
   const { flagged, analysis } = useTripView();
   const m = useT();
   const label = typeText(group.type, m);
@@ -156,7 +161,7 @@ function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] })
             key={c.id}
             id={`line-${line.id}`}
             role="img"
-            className={`cell ${state} ${flagged.has(line.id) ? 'flagged' : ''}`}
+            className={`cell ${state} ${flagged.has(line.id) ? 'flagged' : ''} ${me === c.id ? 'mine' : ''}`}
             aria-label={`${c.name}: ${label.label} — ${status}`}
             title={`${c.name}: ${status}${line.name ? ` · ${line.name}` : ''}${borrowers.get(c.id) ? ` · ${m.kit.alsoFor(borrowers.get(c.id)!)}` : ''} · ${m.matrix.packInPack}`}
           >

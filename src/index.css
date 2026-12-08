@@ -733,3 +733,30 @@ a.btn:hover { border-color: var(--ink-3); }
   .carrier-chip.warn { border: 1px dashed #e9b949; background: var(--warn-soft); color: var(--warn); font-weight: 700; padding-inline-start: 10px; }
   .carrier-chip .row-open { font-size: 15px; }
 }
+
+/* ── Who am I ───────────────────────────────────────────── */
+.avatar.planner { background: var(--ink-3); }
+.me-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 99px; font-size: 13px; white-space: nowrap; }
+[dir='rtl'] .me-chip { padding: 3px 4px 3px 10px; }
+.me-chip .avatar { width: 24px; height: 24px; font-size: 11px; }
+.me-chip.unset { border-style: dashed; }
+.who-options { display: grid; gap: 8px; margin: 4px 0 12px; }
+.who-options button { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 10px; font-size: 15px; text-align: start; }
+.who-options button.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 700; }
+.who-options .avatar { width: 30px; height: 30px; font-size: 13px; }
+.climber-status { grid-template-columns: minmax(0, 1fr) auto auto; }
+.climber-chip.me { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.me-toggle { font-size: 12px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.me-toggle.on { background: var(--ink); border-color: var(--ink); color: var(--card); font-weight: 700; }
+.me-planner { flex-basis: 100%; font-size: 13.5px; color: var(--ink-2); }
+.me-tag { color: var(--ink-3); font-weight: 500; margin-inline-start: 4px; }
+/* My column in the gear list. */
+.col-head.me .avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); }
+.col-me { font-size: 10.5px; font-weight: 800; color: var(--ink); line-height: 1; }
+.cell.mine { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+/* Icon only where the header is tight; the phone layout has room in its actions row. */
+@media (min-width: 561px) and (max-width: 1279px) {
+  .me-chip { padding: 3px; }
+  .me-chip-text { display: none; }
+  .app-header .mode-switch button { padding: 6px 16px; }
+}

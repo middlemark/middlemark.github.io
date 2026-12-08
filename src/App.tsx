@@ -18,6 +18,8 @@ import { PackView } from './components/PackView';
 import { GearLocker, LockerDatalists } from './components/GearLocker';
 import { PrintSheet } from './components/PrintSheet';
 import { SharedTripDialog } from './components/SharedTripDialog';
+import { WhoAmIDialog } from './components/WhoAmIDialog';
+import { loadMe, saveMe, type Me } from './state/me';
 import { I18nContext, loadLocale, MESSAGES, saveLocale, type Locale } from './i18n';
 
 const SECTIONS: SectionId[] = ['sport', 'multipitch', 'shared'];
@@ -29,7 +31,10 @@ export default function App() {
   const [mode, setMode] = useState<Mode>('plan');
   const [filter, setFilter] = useState<ViewFilter>('all');
   const [drawerGroup, openDrawer] = useState<string | null>(null);
-  const [packClimber, setPackClimber] = useState<ClimberId>('c1');
+  // The pack view's climber, chosen on one trip; otherwise it opens on the user's own list.
+  const [packChoice, setPackChoice] = useState<{ tripId: string; id: ClimberId } | null>(null);
+  const [meByTrip, setMeByTrip] = useState<Record<string, Me>>(loadMe);
+  const [asking, setAsking] = useState<{ tripId: string; ifUnset: boolean } | null>(null);
   const [lockerOpen, setLockerOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
@@ -63,6 +68,22 @@ export default function App() {
 
   // Close the drawer when its rows disappear (trip switch, removal).
   const drawerValid = drawerGroup !== null && trip.lines.some((l) => l.groupId === drawerGroup);
+  const active = (id: string | undefined) => view.analysis.climbers.some((c) => c.id === id);
+  const stored = meByTrip[trip.id];
+  // A climber who left the party (3 → 2) is no one.
+  const me = stored === 'none' || active(stored) ? stored : undefined;
+  const setMe = (value: Me | undefined) =>
+    setMeByTrip((all) => {
+      const next = { ...all };
+      if (value) next[trip.id] = value;
+      else delete next[trip.id];
+      saveMe(next);
+      return next;
+    });
+  const chosen = packChoice?.tripId === trip.id && active(packChoice.id) ? packChoice.id : null;
+  const packClimber: ClimberId | null = chosen ?? (me && me !== 'none' ? me : me === 'none' ? null : 'c1');
+  const askingNow = asking?.tripId === trip.id && (!asking.ifUnset || stored === undefined);
+
   const ui: UIState = {
     mode,
     setMode,
@@ -70,8 +91,11 @@ export default function App() {
     setFilter,
     drawerGroup: drawerValid ? drawerGroup : null,
     openDrawer,
-    packClimber: view.analysis.climbers.some((c) => c.id === packClimber) ? packClimber : 'c1',
-    setPackClimber,
+    packClimber,
+    setPackClimber: (id) => setPackChoice({ tripId: trip.id, id }),
+    me,
+    setMe,
+    askWho: (tripId, ifUnset = false) => setAsking({ tripId, ifUnset }),
     openLocker: () => setLockerOpen(true),
     toast: setToastMsg,
   };
@@ -114,6 +138,7 @@ export default function App() {
           )}
           {lockerOpen && <GearLocker onClose={() => setLockerOpen(false)} />}
           <SharedTripDialog />
+          {askingNow && <WhoAmIDialog onClose={() => setAsking(null)} />}
           <LockerDatalists />
           <PrintSheet />
         </UIContext.Provider>

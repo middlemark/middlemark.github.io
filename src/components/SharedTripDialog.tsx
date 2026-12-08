@@ -1,3 +1,4 @@
+import { uid } from '../engine/allocation';
 import { formatDate } from '../i18n/date';
 import { useEffect, useRef, useState } from 'react';
 import type { TripPlan } from '../domain/types';
@@ -16,7 +17,7 @@ const clearHash = () => history.replaceState(null, '', window.location.pathname)
  */
 export function SharedTripDialog() {
   const { state, dispatch } = useStore();
-  const { toast } = useUI();
+  const { toast, askWho } = useUI();
   const m = useT();
   const H = m.header;
   const ref = useRef<HTMLDialogElement>(null);
@@ -65,11 +66,14 @@ export function SharedTripDialog() {
   const receive = () => {
     dispatch({ type: 'trip/receive', trip: shared });
     toast(mine ? H.sharedUpdated : H.sharedAdded);
+    askWho(shared.id, true);
     close();
   };
   const separate = () => {
-    dispatch({ type: 'trip/import', trip: shared });
+    const id = uid('t_');
+    dispatch({ type: 'trip/import', trip: shared, id });
     toast(H.sharedAdded);
+    askWho(id, true);
     close();
   };
   const mineIsNewer = !!mine && (mine.updatedAt ?? 0) > (shared.updatedAt ?? 0);

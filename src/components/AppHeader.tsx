@@ -1,3 +1,5 @@
+import { uid } from '../engine/allocation';
+import { WhoAmIChip } from './WhoAmIDialog';
 import { formatDate } from '../i18n/date';
 import { useRef } from 'react';
 import { LOCALES, useI18n } from '../i18n';
@@ -12,7 +14,7 @@ import { MiddlemarkLogo } from './MiddlemarkLogo';
 export function AppHeader() {
   const { state, dispatch } = useStore();
   const { trip } = useTripView();
-  const { mode, setMode, openLocker, toast } = useUI();
+  const { mode, setMode, openLocker, toast, askWho } = useUI();
   const { m, locale, setLocale } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const H = m.header;
@@ -23,8 +25,14 @@ export function AppHeader() {
       const trip = tripFromFile(await file.text());
       // A trip shared before updates our copy (when agreed) instead of adding another.
       const mine = state.trips.find((t) => t.id === trip.id);
-      if (mine && !confirm(`${trip.name}\n\n${H.sharedUpdateIntro}\n${H.fileCancelSeparate}`)) dispatch({ type: 'trip/import', trip });
-      else dispatch({ type: 'trip/receive', trip });
+      if (mine && !confirm(`${trip.name}\n\n${H.sharedUpdateIntro}\n${H.fileCancelSeparate}`)) {
+        const id = uid('t_');
+        dispatch({ type: 'trip/import', trip, id });
+        askWho(id, true);
+      } else {
+        dispatch({ type: 'trip/receive', trip });
+        askWho(trip.id, true);
+      }
       toast(mine ? H.sharedUpdated : H.imported);
     } catch {
       // Unreadable JSON or a file from another app.
@@ -105,6 +113,7 @@ export function AppHeader() {
       </div>
 
       <div className="header-actions">
+        <WhoAmIChip />
         <div className="segmented lang-switch" role="radiogroup" aria-label={m.app.language}>
           {LOCALES.map((l) => (
             <button

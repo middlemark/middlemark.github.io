@@ -12,7 +12,7 @@ import { initials } from './initials';
 export function LineDrawer({ groupId }: { groupId: string }) {
   const { dispatch } = useStore();
   const { trip, types, analysis } = useTripView();
-  const { openDrawer, toast } = useUI();
+  const { openDrawer, toast, me } = useUI();
   const ref = useRef<HTMLElement>(null);
 
   const lines = trip.lines.filter((l) => l.groupId === groupId);
@@ -33,7 +33,10 @@ export function LineDrawer({ groupId }: { groupId: string }) {
   if (!type) return null;
   const text = typeText(type, m);
   const team = !lines[0].climberId;
-  const perClimber = analysis.climbers.map((c) => ({ c, line: lines.find((l) => l.climberId === c.id) }));
+  // My row first (avatars keep each climber's own color).
+  const perClimber = analysis.climbers
+    .map((c, i) => ({ c, i, line: lines.find((l) => l.climberId === c.id) }))
+    .sort((a, b) => Number(b.c.id === me) - Number(a.c.id === me));
 
   return (
     <>
@@ -62,11 +65,12 @@ export function LineDrawer({ groupId }: { groupId: string }) {
               <LineEditor line={lines[0]} type={type} />
             </section>
           ) : (
-            perClimber.map(({ c, line }, i) => (
+            perClimber.map(({ c, line, i }) => (
               <section className="drawer-block" key={c.id}>
                 <h3>
                   <span className={`avatar a${i}`}>{initials(c.name, i)}</span>
                   {c.name}
+                  {c.id === me && <span className="me-tag">{m.me.meTag}</span>}
                 </h3>
                 {line ? (
                   <LineEditor line={line} type={type} />

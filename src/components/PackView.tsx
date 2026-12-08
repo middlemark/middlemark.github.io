@@ -17,15 +17,16 @@ export function PackView() {
   const { analysis, trip } = useTripView();
   const m = useT();
   const P = m.pack;
-  const { packClimber, setPackClimber, filter } = useUI();
+  const { packClimber, setPackClimber, filter, me: myId } = useUI();
   const [hidePacked, setHidePacked] = useState(false);
   const { climbers, readiness, totals } = analysis;
-  const me = climbers.find((c) => c.id === packClimber) ?? climbers[0];
+  // Whose list: null when the user only plans the trip and hasn't picked a climber.
+  const me = climbers.find((c) => c.id === packClimber);
 
   const inFilter = (r: Row) => filter === 'all' || r.type.subDomain === filter;
   const bringing = analysis.rows.filter((r) => r.line.qty > 0 && inFilter(r));
   const mine = bringing.filter((r) =>
-    r.line.climberId ? r.line.climberId === me.id : r.line.carrier === me.id || r.line.carrier === 'split',
+    !me ? false : r.line.climberId ? r.line.climberId === me.id : r.line.carrier === me.id || r.line.carrier === 'split',
   );
   const unassigned = bringing.filter((r) => !r.line.climberId && !r.line.carrier && counts(r, totals));
   const visible = (rows: Row[]) => (hidePacked ? rows.filter((r) => !isReady(r.line, r.type)) : rows);
@@ -39,25 +40,35 @@ export function PackView() {
             <button
               key={c.id}
               role="tab"
-              aria-selected={c.id === me.id}
-              className={c.id === me.id ? 'on' : ''}
+              aria-selected={c.id === me?.id}
+              className={c.id === me?.id ? 'on' : ''}
               onClick={() => setPackClimber(c.id as ClimberId)}
             >
               <span className={`avatar a${i}`}>{initials(c.name, i)}</span>
-              <span className="pack-climber-name">{c.name}</span>
+              <span className="pack-climber-name">
+                {c.name}
+                {c.id === myId && <small className="me-tag"> {m.me.meTag}</small>}
+              </span>
               <Meter pct={readiness.byClimber[c.id].pct} small />
             </button>
           ))}
         </div>
+        {!me ? (
+          <div className="pack-summary">
+            <strong>{m.me.pickWhose}</strong>
+            <small>{m.me.pickWhoseHint}</small>
+          </div>
+        ) : (
         <div className="pack-summary">
           <strong>{left === 0 ? P.ready(me.name) : P.left(left, me.name)}</strong>
           <label className="check">
             <input type="checkbox" checked={hidePacked} onChange={(e) => setHidePacked(e.target.checked)} /> {P.hidePacked}
           </label>
         </div>
+        )}
       </div>
 
-      {unassigned.length > 0 && (
+      {me && unassigned.length > 0 && (
         <section className="pack-group card unassigned">
           <h3>{P.unassigned}</h3>
           {unassigned.map((r) => (
@@ -91,7 +102,7 @@ export function PackView() {
         }),
       )}
 
-      {hidePacked && left === 0 && <p className="empty center">{P.allPacked}</p>}
+      {me && hidePacked && left === 0 && <p className="empty center">{P.allPacked}</p>}
     </div>
   );
 }

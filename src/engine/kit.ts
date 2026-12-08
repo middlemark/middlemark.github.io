@@ -1,5 +1,6 @@
 import type { ChecklistLine, ClimberId, EquipmentType, SectionId, TripPlan } from '../domain/types';
 import { tripDaylight } from './daylight';
+import { rainLevel, type DayWeather } from '../weather/forecast';
 
 /**
  * Minimum personal kit: what every climber needs on their own list. Each need is met by any of
@@ -28,7 +29,16 @@ export const KIT_NEEDS: KitNeed[] = [
   { id: 'hitch', types: ['friction-hitch'], min: 1, sections: ['multipitch'] },
   // Also on any trip that runs into the dark (see needsFor).
   { id: 'headlamp', types: ['headlamp', 'day-headlamp'], min: 1, sections: ['multipitch'] },
+  // Only when the forecast calls for them (see needsFor).
+  { id: 'rainShell', types: ['shell', 'rain-jacket'], min: 1, sections: [] },
+  { id: 'warmLayer', types: ['warm-layer'], min: 1, sections: [] },
 ];
+
+/** What the trip day's forecast asks for: likely rain, a cold day (under 10°), a hot one (30° and up). */
+export function weatherCalls(weather?: DayWeather): { wet: boolean; cold: boolean; hot: boolean } {
+  if (!weather) return { wet: false, cold: false, hot: false };
+  return { wet: rainLevel(weather.rainMm, weather.rainChance) !== 'ok', cold: weather.minC < 10, hot: weather.maxC >= 30 };
+}
 
 /**
  * What fixing a missing need does: raise a climber's row, or add one, and turn sections on. Usually
@@ -57,16 +67,23 @@ export interface KitItem {
   add?: KitAdd;
 }
 
-const needsFor = (trip: TripPlan) => {
+const needsFor = (trip: TripPlan, weather?: DayWeather) => {
   const dark = !!tripDaylight(trip)?.dark;
-  return KIT_NEEDS.filter((n) => n.sections.some((s) => trip.sections[s]) || (dark && n.id === 'headlamp'));
+  const { wet, cold } = weatherCalls(weather);
+  return KIT_NEEDS.filter(
+    (n) =>
+      n.sections.some((s) => trip.sections[s]) ||
+      (dark && n.id === 'headlamp') ||
+      (wet && n.id === 'rainShell') ||
+      (cold && n.id === 'warmLayer'),
+  );
 };
 
 /** Climbers on the trip (the first `partySize` slots). */
 const activeIds = (trip: TripPlan) => trip.climbers.slice(0, trip.partySize).map((c) => c.id);
 
-/** The minimum kit of one climber, need by need. */
-export function climberKit(trip: TripPlan, types: Map<string, EquipmentType>, climberId: ClimberId): KitItem[] {
+/** The minimum kit of one climber, need by need; `weather` adds what the forecast calls for. */
+export function climberKit(trip: TripPlan, types: Map<string, EquipmentType>, climberId: ClimberId, weather?: DayWeather): KitItem[] {
   const on = (typeId: string) => {
     const t = types.get(typeId);
     return !!t && trip.sections[t.section];
@@ -75,7 +92,7 @@ export function climberKit(trip: TripPlan, types: Map<string, EquipmentType>, cl
   /** What a climber brings themselves for a need. */
   const own = (cid: ClimberId, need: KitNeed) =>
     trip.lines.filter((l) => l.climberId === cid && need.types.includes(l.typeId) && on(l.typeId) && l.qty > 0 && !l.borrowedFrom).reduce((s, l) => s + l.qty, 0);
-  return needsFor(trip).map((need) => {
+  return needsFor(trip, weather).map((need) => {
     const rowsOf = (cid: ClimberId) => trip.lines.filter((l) => l.climberId === cid && need.types.includes(l.typeId));
     const rows = rowsOf(climberId);
     const shown = rows.filter((l) => on(l.typeId));

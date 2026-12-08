@@ -19,7 +19,7 @@ export interface ExportExtras {
  * trip day's forecast, when one was loaded.
  */
 export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages, { items = [], weather }: ExportExtras = {}): string {
-  const { rows, totals, readiness, alerts, climbers } = analyze(trip, types, items);
+  const { rows, totals, readiness, alerts, climbers } = analyze(trip, types, items, weather);
   const out: string[] = [];
   out.push(`⛰ ${trip.name}${trip.crag ? ` — ${trip.crag}` : ''}`);
   out.push(

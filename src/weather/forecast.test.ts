@@ -4,6 +4,9 @@ import { createTrip, typeIndex } from '../engine/allocation';
 import { tripSummary } from '../export/summary';
 import { buildTripWorkbook } from '../export/workbook';
 import { en } from '../i18n/en';
+import { climberKit } from '../engine/kit';
+import { analyze } from '../engine/rules';
+import { reducer, type State } from '../state/store';
 
 const sample = {
   daily: {
@@ -71,5 +74,37 @@ describe('weather in exports', () => {
     expect(text).toContain(en.weather.gustWarn.warn);
     expect(tripSummary(trip, types, en)).not.toContain('Gusts');
     expect(JSON.stringify(buildTripWorkbook(trip, types, en, { weather }).sheets[0].rows)).toContain('Rain 1.1 mm');
+  });
+});
+
+describe('gear for the weather', () => {
+  const lib = { items: [], customTypes: [], crags: [] };
+  const fresh = createTrip(lib);
+  const sport = { ...fresh, sections: { ...fresh.sections, multipitch: false }, durationHours: 6 };
+  const types = typeIndex(sport, lib);
+  const day = (over: Partial<ReturnType<typeof parseForecast>>) => ({ ...parseForecast(sample, '2026-12-12'), ...over });
+  const need = (trip: typeof sport, w: ReturnType<typeof day>, id: string) => climberKit(trip, types, 'c1', w).find((k) => k.need.id === id);
+
+  it('asks everyone for a rain jacket when rain is likely, and a warm layer on a cold day', () => {
+    const dryWarm = day({ rainMm: 0, rainChance: 5, minC: 15, maxC: 24 });
+    expect(need(sport, dryWarm, 'rainShell')).toBeUndefined();
+    expect(need(sport, dryWarm, 'warmLayer')).toBeUndefined();
+    expect(need(sport, day({ minC: 15 }), 'rainShell')?.add?.items[0].typeId).toBe('rain-jacket');
+    expect(need(sport, day({ rainMm: 0, rainChance: 0, minC: 4 }), 'warmLayer')?.add?.items[0].typeId).toBe('warm-layer');
+    // With multipitch on, its wind / rain shell already covers it.
+    expect(need(fresh, day({ minC: 15 }), 'rainShell')?.add).toBeUndefined();
+  });
+
+  it('plans more water on a hot day, with a fix that shares the rest out', () => {
+    const hot = day({ rainMm: 0, rainChance: 0, minC: 22, maxC: 34 });
+    const cool = analyze(sport, types, [], day({ rainMm: 0, rainChance: 0, minC: 15, maxC: 24 }));
+    const warm = analyze(sport, types, [], hot);
+    expect(warm.totals.waterRequiredL).toBe(cool.totals.waterRequiredL * 1.5);
+    const alert = warm.alerts.find((a) => a.data.kind === 'hydration')!;
+    expect(alert.data).toMatchObject({ hotC: 34 });
+    expect(alert.fix?.kind).toBe('kitAdd');
+    const state: State = { trips: [sport], activeTripId: sport.id, library: lib } as State;
+    const after = reducer(state, { type: 'alert/fix', fix: alert.fix! }).trips[0];
+    expect(analyze(after, types, [], hot).alerts.some((a) => a.data.kind === 'hydration')).toBe(false);
   });
 });

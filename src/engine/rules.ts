@@ -3,9 +3,12 @@ import { gearDay, itemFlags } from '../domain/inventory';
 import type { BoltingStyle, ChecklistLine, ClimberId, EquipmentType, GearLockerItem, PartySize, SectionId, TripPlan } from '../domain/types';
 import { activeClimbers, activeLines, recommendedAnchorLockers } from './allocation';
 import { tripDaylight } from './daylight';
-import { climberKit, mergeAdds, type KitAdd } from './kit';
+import { climberKit, mergeAdds, weatherCalls, type KitAdd } from './kit';
+import type { DayWeather } from '../weather/forecast';
 
 export const LITERS_PER_PERSON_HOUR = 0.5;
+/** On a hot day (30° and up) plan this much more water: a rule of thumb, not a medical figure. */
+export const HOT_WATER_FACTOR = 1.5;
 
 export type AlertLevel = 'danger' | 'warning' | 'info';
 
@@ -23,7 +26,7 @@ export type AlertData =
   | { kind: 'rappel-no-rope'; rappelM: number; section: SectionId; off: boolean }
   | { kind: 'rappel-rope-unknown'; rappelM: number }
   | { kind: 'rappel-tag-line'; rappelM: number; ropeM: number }
-  | { kind: 'hydration'; haveL: number; needL: number; party: PartySize; hours: number }
+  | { kind: 'hydration'; haveL: number; needL: number; party: PartySize; hours: number; hotC?: number }
   | { kind: 'anchor-lockers'; party: PartySize; have: number; need: number }
   | { kind: 'carriers' }
   | { kind: 'rack'; style: Exclude<BoltingStyle, 'bolted'> }
@@ -59,7 +62,7 @@ export interface Totals {
   tagLineRequired: boolean;
 }
 
-export function computeTotals(trip: TripPlan, rows: Row[]): Totals {
+export function computeTotals(trip: TripPlan, rows: Row[], weather?: DayWeather): Totals {
   let waterL = 0;
   let kcal = 0;
   let ropeLengthM = 0;
@@ -74,7 +77,7 @@ export function computeTotals(trip: TripPlan, rows: Row[]): Totals {
   const tagLineRequired = trip.maxRappelM > 0 && ropeLengthM > 0 && trip.maxRappelM > ropeLengthM / 2;
   return {
     waterL: round(waterL),
-    waterRequiredL: round(LITERS_PER_PERSON_HOUR * trip.partySize * trip.durationHours),
+    waterRequiredL: round(LITERS_PER_PERSON_HOUR * trip.partySize * trip.durationHours * (weatherCalls(weather).hot ? HOT_WATER_FACTOR : 1)),
     kcal,
     ropeLengthM,
     tagLineReady,
@@ -125,7 +128,7 @@ export function computeReadiness(trip: TripPlan, rows: Row[], totals: Totals): R
 
 // ── Validation (non-blocking alerts) ─────────────────────────────
 
-export function evaluate(trip: TripPlan, rows: Row[], totals: Totals, types?: Map<string, EquipmentType>, items: GearLockerItem[] = []): Alert[] {
+export function evaluate(trip: TripPlan, rows: Row[], totals: Totals, types?: Map<string, EquipmentType>, items: GearLockerItem[] = [], weather?: DayWeather): Alert[] {
   const alerts: Alert[] = [];
   const push = (level: AlertLevel, data: AlertData, extra: Partial<Alert> = {}) =>
     alerts.push({ id: data.kind, level, data, ...extra });
@@ -166,13 +169,18 @@ export function evaluate(trip: TripPlan, rows: Row[], totals: Totals, types?: Ma
 
   // 3. Hydration aggregation
   if (totals.waterL < totals.waterRequiredL) {
-    push('warning', {
-      kind: 'hydration',
-      haveL: totals.waterL,
-      needL: totals.waterRequiredL,
-      party: trip.partySize,
-      hours: trip.durationHours,
-    });
+    push(
+      'warning',
+      {
+        kind: 'hydration',
+        haveL: totals.waterL,
+        needL: totals.waterRequiredL,
+        party: trip.partySize,
+        hours: trip.durationHours,
+        ...(weatherCalls(weather).hot ? { hotC: weather!.maxC } : {}),
+      },
+      { fix: types ? waterFix(trip, rows, types, totals.waterRequiredL - totals.waterL) : undefined },
+    );
   }
 
   // 4. Party-size scaling: anchor-management lockers
@@ -200,7 +208,7 @@ export function evaluate(trip: TripPlan, rows: Row[], totals: Totals, types?: Ma
   // 6. Every climber's minimum personal kit
   if (types) {
     for (const c of activeClimbers(trip)) {
-      const kit = climberKit(trip, types, c.id);
+      const kit = climberKit(trip, types, c.id, weather);
       const missing = kit.filter((k) => k.add);
       if (!missing.length) continue;
       const add = mergeAdds(kit)!;
@@ -239,15 +247,29 @@ export function evaluate(trip: TripPlan, rows: Row[], totals: Totals, types?: Ma
   return alerts;
 }
 
+/** Raises every climber's own water by an even share of what's short (in half liters). */
+function waterFix(trip: TripPlan, rows: Row[], types: Map<string, EquipmentType>, shortL: number): AlertFix | undefined {
+  const typeId = ['water', 'mp-water'].find((id) => types.has(id) && trip.sections[types.get(id)!.section]);
+  const climbers = activeClimbers(trip);
+  if (!typeId || !climbers.length || shortL <= 0) return undefined;
+  const each = Math.ceil((shortL / climbers.length) * 2) / 2;
+  const items = climbers.map((c) => {
+    const row = rows.find((r) => r.line.typeId === typeId && r.line.climberId === c.id && !r.line.borrowedFrom);
+    return { climberId: c.id as ClimberId, typeId, qty: round((row && row.line.qty > 0 ? row.line.qty : 0) + each), lineId: row?.line.id };
+  });
+  return { kind: 'kitAdd', add: { sections: [], items } };
+}
+
 /** Convenience: run the whole pipeline for a trip. */
-export function analyze(trip: TripPlan, types: Map<string, EquipmentType>, items: GearLockerItem[] = []) {
+/** `items` is the inventory (retired gear); `weather` the trip day's forecast (kit and water it calls for). */
+export function analyze(trip: TripPlan, types: Map<string, EquipmentType>, items: GearLockerItem[] = [], weather?: DayWeather) {
   const rows = activeLines(trip, types);
-  const totals = computeTotals(trip, rows);
+  const totals = computeTotals(trip, rows, weather);
   return {
     rows,
     totals,
     readiness: computeReadiness(trip, rows, totals),
-    alerts: evaluate(trip, rows, totals, types, items),
+    alerts: evaluate(trip, rows, totals, types, items, weather),
     climbers: activeClimbers(trip),
   };
 }

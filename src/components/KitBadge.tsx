@@ -8,10 +8,10 @@ import { Menu } from './Menu';
 /** ✓ or "n missing" for one climber's minimum kit; opens the list, where items can be added or borrowed from a teammate. */
 export function KitBadge({ climber }: { climber: Climber }) {
   const { dispatch } = useStore();
-  const { trip, types, analysis } = useTripView();
+  const { trip, types, analysis, forecast } = useTripView();
   const m = useT();
   const K = m.kit;
-  const kit = climberKit(trip, types, climber.id);
+  const kit = climberKit(trip, types, climber.id, forecast.kind === 'done' ? forecast.day : undefined);
   if (!kit.length) return null;
   const missing = kit.filter((k) => k.add).length;
   const borrowed = kit.filter((k) => k.borrowedFrom && !k.add).length;

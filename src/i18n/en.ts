@@ -64,6 +64,8 @@ export const en = {
     water: { label: 'Personal Water', hint: 'Name = container (e.g. 1.5L bladder)' },
     snacks: { label: 'Snacks & Fuel', hint: 'Name = items, qty = calories' },
     'sun-layers': { label: 'Sun / Weather Layers' },
+    'rain-jacket': { label: 'Rain Jacket' },
+    'warm-layer': { label: 'Warm Layer', hint: 'Fleece or down jacket for belaying' },
     'day-headlamp': { label: 'Headlamp', verify: 'Batteries charged', hint: 'For the walk out after dark' },
     'guide-device': { label: 'Guide-Mode Belay Device' },
     pas: { label: 'Dynamic Personal Anchor System' },
@@ -612,6 +614,8 @@ export const en = {
     climberKit: (name: string, n: number) => `${name}: ${n} minimum kit ${plural(n, 'item', 'items')} missing`,
     climberKitDetail: (items: string) => `${items}. Add them, or borrow them from a teammate in the kit badge next to the climber's name.`,
     fixAddMissing: 'Add missing',
+    fixAddWater: 'Add water for everyone',
+    hydrationHot: (c: number, factor: number) => `Hot day (up to ${c}°): planned ×${factor}, a rule of thumb.`,
     daylight: (why: 'afterSunset' | 'beforeSunrise' | 'longerThanDay', sun: string) =>
       ({
         afterSunset: `The day ends after sunset (${sun}): everyone needs a headlamp`,
@@ -633,6 +637,8 @@ export const en = {
       lockers: '2 locking carabiners',
       hitch: 'Friction hitch',
       headlamp: 'Headlamp',
+      rainShell: 'Rain jacket (rain forecast)',
+      warmLayer: 'Warm layer (cold forecast)',
     } as Record<string, string>,
     ok: 'Kit ✓',
     missing: (n: number) => `${n} missing`,

@@ -62,6 +62,8 @@ export const he: Messages = {
     water: { label: 'מים אישיים', hint: 'שם = כלי (למשל שלוקר 1.5 ל׳)' },
     snacks: { label: 'חטיפים ואנרגיה', hint: 'שם = מה לוקחים, כמות = קלוריות' },
     'sun-layers': { label: 'ביגוד לשמש / מזג אוויר' },
+    'rain-jacket': { label: 'מעיל גשם' },
+    'warm-layer': { label: 'שכבה חמה', hint: 'פליז או מעיל פוך לאבטחה' },
     'day-headlamp': { label: 'פנס ראש', verify: 'סוללות טעונות', hint: 'לירידה אחרי החשכה' },
     'guide-device': { label: 'מכשיר אבטחה במצב מדריך (Guide mode)' },
     pas: { label: 'מערכת עיגון אישית דינמית (PAS)' },
@@ -607,6 +609,8 @@ export const he: Messages = {
     climberKit: (name, n) => `${name}: ${n === 1 ? 'חסר פריט אחד' : `חסרים ${n} פריטים`} בציוד הבסיס`,
     climberKitDetail: (items) => `${items}. אפשר להוסיף, או לשאול ממטפס/ת אחר/ת בצוות בתג שליד שם המטפס/ת.`,
     fixAddMissing: 'הוספת החסר',
+    fixAddWater: 'הוספת מים לכולם',
+    hydrationHot: (c, factor) => `יום חם (עד ${c}°): מחושב ×${factor}, כלל אצבע.`,
     daylight: (why, sun) =>
       ({
         afterSunset: `היום מסתיים אחרי השקיעה (${sun}): כולם צריכים פנס ראש`,
@@ -629,6 +633,8 @@ export const he: Messages = {
       lockers: '2 טבעות נעולות',
       hitch: 'קשר חיכוך (פרוסיק)',
       headlamp: 'פנס ראש',
+      rainShell: 'מעיל גשם (צפוי גשם)',
+      warmLayer: 'שכבה חמה (צפוי קר)',
     },
     ok: 'ציוד בסיס ✓',
     missing: (n) => (n === 1 ? 'חסר 1' : `חסרים ${n}`),

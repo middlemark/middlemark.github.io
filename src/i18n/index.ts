@@ -2,7 +2,7 @@ import { hhmm } from '../weather/sun';
 import { createContext, useContext } from 'react';
 import type { ChecklistLine, EquipmentType, TripPlan } from '../domain/types';
 import type { Alert } from '../engine/rules';
-import { LITERS_PER_PERSON_HOUR } from '../engine/rules';
+import { LITERS_PER_PERSON_HOUR, HOT_WATER_FACTOR } from '../engine/rules';
 import { en, type Messages } from './en';
 import { he } from './he';
 
@@ -136,7 +136,10 @@ export function formatAlert(
       const short = Math.round((d.needL - d.haveL) * 100) / 100;
       return {
         title: m.alerts.hydration(short),
-        detail: m.alerts.hydrationDetail(d.haveL, d.needL, LITERS_PER_PERSON_HOUR, d.party, d.hours),
+        detail:
+          m.alerts.hydrationDetail(d.haveL, d.needL, LITERS_PER_PERSON_HOUR, d.party, d.hours) +
+          (d.hotC !== undefined ? ` ${m.alerts.hydrationHot(d.hotC, HOT_WATER_FACTOR)}` : ''),
+        fixLabel: m.alerts.fixAddWater,
       };
     }
     case 'anchor-lockers':

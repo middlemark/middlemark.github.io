@@ -45,7 +45,7 @@ const link = (href: string): LinkCell => ({ text: href, href });
 
 /** With the inventory (retired gear alerts) and the trip day's forecast, when the app has them. */
 export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages, { items = [], weather }: ExportExtras = {}): Workbook {
-  const { rows, totals, readiness, alerts, climbers } = analyze(trip, types, items);
+  const { rows, totals, readiness, alerts, climbers } = analyze(trip, types, items, weather);
   const name = (id: string | null) => trip.climbers.find((c) => c.id === id)?.name ?? '';
   const unitWord = (type: EquipmentType) => m.units[type.unit].word;
   const S = m.sheet;

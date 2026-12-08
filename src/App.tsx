@@ -63,7 +63,7 @@ export default function App() {
   const forecast = useTripForecast(trip);
   const view = useMemo<TripView>(() => {
     const types = typeIndex(trip, state.library);
-    const analysis = analyze(trip, types, state.library.items);
+    const analysis = analyze(trip, types, state.library.items, forecast.kind === 'done' ? forecast.day : undefined);
     const flagged = new Set(analysis.alerts.flatMap((a) => a.lineIds ?? []));
     return { trip, library: state.library, types, analysis, flagged, filter, forecast };
   }, [trip, state.library, filter, forecast]);

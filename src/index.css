@@ -528,15 +528,15 @@ details:not([open]) > summary .chev::after { content: '▸'; }
 a.btn { display: inline-block; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 8px; font-weight: 500; }
 a.btn:hover { border-color: var(--ink-3); }
 .map-toggle { justify-self: start; }
-.location-map { position: relative; display: grid; gap: 8px; }
-.location-map.loading { height: 340px; border-radius: 10px; background: var(--rule-2); place-items: center; }
+.location-map { --map-h: 340px; position: relative; display: grid; gap: 8px; isolation: isolate; }
+.location-map.loading { height: var(--map-h); border-radius: 10px; background: var(--rule-2); place-items: center; }
 /* Waiting: the logo's middle mark slides along the rope (see MiddlemarkSpinner). */
 .mm-spinner { display: inline-flex; align-items: center; gap: 8px; color: var(--rope); }
 .mm-spinner > span { color: var(--ink-2); }
 .mm-spinner svg { flex: none; overflow: visible; }
 .mm-spinner-still { animation: mm-pulse 1.6s ease-in-out infinite; }
 @keyframes mm-pulse { 50% { opacity: 0.45; } }
-.map-canvas { height: 340px; border-radius: 10px; border: 1px solid var(--rule); z-index: 0; }
+.map-canvas { height: var(--map-h); border-radius: 10px; border: 1px solid var(--rule); z-index: 0; }
 .location-map.picking .map-canvas { cursor: crosshair; outline: 3px solid var(--rope); outline-offset: -1px; }
 .location-map.picking .leaflet-grab { cursor: crosshair; }
 .map-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -560,7 +560,7 @@ a.btn:hover { border-color: var(--ink-3); }
   .location-head .menu-wrap, .location-head .menu-wrap > button { width: 100%; }
   .trip-points { grid-template-columns: 1fr; }
   .place-results li { flex-direction: column; align-items: stretch; }
-  .map-canvas, .location-map.loading { height: 300px; }
+  .location-map { --map-h: 300px; }
   .crag-item { grid-template-columns: 1fr 1fr; }
 }
 
@@ -698,3 +698,10 @@ a.btn:hover { border-color: var(--ink-3); }
 
 .build-stamp { display: block; margin-top: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .build-stamp a { color: inherit; }
+
+/* Touch: one finger scrolls the page past the map (Leaflet sets touch-action: none); pins still drag. */
+@media (pointer: coarse) {
+  .map-canvas.leaflet-container { touch-action: pan-x pan-y; }
+  .map-canvas .leaflet-marker-draggable { touch-action: none; }
+}
+.map-hint { position: absolute; inset: 0 0 auto; height: var(--map-h); box-sizing: border-box; z-index: 3; display: grid; place-items: center; padding: 20px; text-align: center; border-radius: 10px; background: rgb(0 0 0 / 0.45); color: #fff; font-weight: 700; pointer-events: none; }

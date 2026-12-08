@@ -68,6 +68,7 @@ export default function LocationMap({ parking, base, picking, onPick, onSpot, fo
   const [layer, setLayer] = useState<LayerId>('topo');
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
+  const [twoFingers, setTwoFingers] = useState(false);
 
   // Latest callbacks and labels for Leaflet's handlers, which are bound once.
   const live = useRef({ picking, onPick, onSpot, m });
@@ -79,7 +80,9 @@ export default function LocationMap({ parking, base, picking, onPick, onSpot, fo
   useEffect(() => {
     if (!el.current) return;
     const start = base ?? parking;
-    const instance = L.map(el.current, { zoomControl: true, attributionControl: true }).setView(
+    // On touch screens one finger scrolls the page past the map; two fingers move and zoom it.
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const instance = L.map(el.current, { zoomControl: true, attributionControl: true, dragging: !touch }).setView(
       start ? [start.lat, start.lng] : [31.5, 35.0],
       start ? 14 : 7,
     );
@@ -91,7 +94,24 @@ export default function LocationMap({ parking, base, picking, onPick, onSpot, fo
     spots.current = L.layerGroup().addTo(instance);
     map.current = instance;
     if (parking && base) instance.fitBounds(L.latLngBounds([parking, base]).pad(0.4), { maxZoom: 16 });
+    let hint: number | undefined;
+    const onTouch = (e: TouchEvent) => {
+      if (!touch || live.current.picking) return;
+      setTwoFingers(e.touches.length === 1);
+      window.clearTimeout(hint);
+      if (e.touches.length === 1) hint = window.setTimeout(() => setTwoFingers(false), 1600);
+    };
+    // Two fingers belong to the map: keep the browser from scrolling the page with them.
+    const onMove = (e: TouchEvent) => {
+      if (touch && e.touches.length > 1 && e.cancelable) e.preventDefault();
+    };
+    const node = el.current;
+    node.addEventListener('touchstart', onTouch, { passive: true });
+    node.addEventListener('touchmove', onMove, { passive: false });
     return () => {
+      node.removeEventListener('touchstart', onTouch);
+      node.removeEventListener('touchmove', onMove);
+      window.clearTimeout(hint);
       instance.remove();
       map.current = null;
       pins.current = {};
@@ -207,6 +227,11 @@ export default function LocationMap({ parking, base, picking, onPick, onSpot, fo
   return (
     <div className={`location-map ${picking ? 'picking' : ''}`}>
       <div className="map-canvas" ref={el} dir="ltr" role="application" aria-label={L10n.mapLabel} />
+      {twoFingers && (
+        <div className="map-hint" aria-hidden>
+          {L10n.twoFingers}
+        </div>
+      )}
       <div className="map-tools">
         <div className="segmented" role="radiogroup">
           {(Object.keys(LAYERS) as LayerId[]).map((id) => (

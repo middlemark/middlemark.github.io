@@ -37,6 +37,23 @@ export function safetyCard(trip: TripPlan, m: Messages, weather?: DayWeather): S
   return { title: S.title(trip.name), rows, emergency: S.numbers, advice: base ? S.advice : S.adviceNoPoint };
 }
 
+/**
+ * What the card says that matters to someone looking for you, in any language:
+ * when it changes after the card was sent, the card should go out again. The forecast is left out.
+ */
+export function safetyFingerprint(trip: TripPlan): string {
+  const { base, parking } = trip.location ?? {};
+  return JSON.stringify([
+    trip.date,
+    trip.startTime ?? '',
+    trip.durationHours,
+    trip.crag.trim(),
+    base ? [base.lat, base.lng] : null,
+    parking ? [parking.lat, parking.lng] : null,
+    trip.climbers.slice(0, trip.partySize).map((c) => c.name.trim()),
+  ]);
+}
+
 export type SafetyGap = 'startTime' | 'base' | 'names';
 
 /** Climber names still the defaults ("Climber 1", "מטפס/ת 1"). */

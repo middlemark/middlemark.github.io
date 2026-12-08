@@ -813,3 +813,11 @@ a.btn:hover { border-color: var(--ink-3); }
 .safety-reminder { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; padding: 10px 14px; border-inline-start: 4px solid var(--danger); margin-bottom: 12px; }
 .safety-reminder p { margin: 2px 0 0; }
 .safety-reminder > button, .safety-actions button { white-space: nowrap; flex-shrink: 0; }
+
+.safety-sent { margin: 0; font-size: 13.5px; color: var(--ok); font-weight: 600; }
+.safety-stale { margin: 0; font-size: 13.5px; color: var(--danger); font-weight: 600; }
+.safety-unsent { margin: 0; font-size: 13px; color: var(--ink-3); }
+.safety-badge { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+.safety-badge.stale { background: #fdecea; color: var(--danger); }
+.safety-panel:has(.safety-sent) { border-inline-start-color: var(--ok); }
+.safety-reminder.done { border-inline-start-color: var(--ok); }

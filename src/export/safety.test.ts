@@ -3,7 +3,7 @@ import { createTrip } from '../engine/allocation';
 import { tripDaylight } from '../engine/daylight';
 import { en } from '../i18n/en';
 import { hhmm } from '../weather/sun';
-import { safetyCard, safetyGaps, safetyText } from './safety';
+import { safetyCard, safetyFingerprint, safetyGaps, safetyText } from './safety';
 
 describe('safety card', () => {
   const lib = { items: [], customTypes: [], crags: [] };
@@ -28,6 +28,13 @@ describe('safety card', () => {
     expect(text).toContain(en.safety.advice);
     const light = tripDaylight(trip)!;
     expect(text).toContain(hhmm(light.sunset));
+  });
+
+  it('tells when the card changed since it was sent', () => {
+    const print = safetyFingerprint(trip);
+    expect(safetyFingerprint({ ...trip, notes: 'x', lines: [] } as typeof trip)).toBe(print);
+    expect(safetyFingerprint({ ...trip, startTime: '09:00' })).not.toBe(print);
+    expect(safetyFingerprint({ ...trip, partySize: 3 })).not.toBe(print);
   });
 
   it('lists what the card is missing', () => {

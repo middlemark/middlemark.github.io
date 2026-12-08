@@ -17,6 +17,7 @@ import { InventoryView } from './components/InventoryView';
 import { PackView } from './components/PackView';
 import { GearLocker, LockerDatalists } from './components/GearLocker';
 import { PrintSheet } from './components/PrintSheet';
+import { SafetySheet } from './components/SafetySheet';
 import { SharedTripDialog } from './components/SharedTripDialog';
 import { WhoAmIDialog } from './components/WhoAmIDialog';
 import { useTripForecast } from './weather/useForecast';
@@ -143,6 +144,7 @@ export default function App() {
           {askingNow && <WhoAmIDialog onClose={() => setAsking(null)} />}
           <LockerDatalists />
           <PrintSheet />
+          <SafetySheet />
         </UIContext.Provider>
       </TripViewContext.Provider>
     </StoreContext.Provider>

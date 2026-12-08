@@ -639,6 +639,18 @@ a.btn:hover { border-color: var(--ink-3); }
   .print-sheet small { display: block; color: #444; }
   .print-sheet small.v { font-weight: 700; color: #000; }
   .print-sheet footer { margin-top: 10px; font-size: 9px; color: #666; }
+  /* The safety card prints alone. */
+  body:not(.print-safety) .safety-sheet { display: none; }
+  body.print-safety .print-sheet { display: none; }
+  .safety-sheet { font-size: 14px; }
+  .safety-sheet h1 { font-size: 24px; margin: 0 0 12px; }
+  .safety-sheet h2 { font-size: 17px; margin: 18px 0 6px; }
+  .safety-sheet table { border-collapse: collapse; width: 100%; }
+  .safety-sheet th { text-align: start; padding: 5px 10px 5px 0; width: 32%; vertical-align: top; color: #333; }
+  .safety-sheet td { padding: 5px 0; border-bottom: 0.5px solid #bbb; word-break: break-all; }
+  .safety-sheet td.strong { font-weight: 800; font-size: 16px; }
+  .safety-sheet ul { margin: 0; padding-inline-start: 20px; }
+  .safety-advice { margin-top: 14px; padding: 10px; border: 2px solid #000; font-weight: 700; }
 }
 
 .footer-right { display: flex; gap: 8px; }

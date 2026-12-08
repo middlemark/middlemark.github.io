@@ -1,0 +1,51 @@
+import { tripDaylight } from '../engine/daylight';
+import { formatDms, formatPoint, navLinks } from '../geo/parse';
+import type { Messages } from '../i18n';
+import { formatDate } from '../i18n/date';
+import type { TripPlan } from '../domain/types';
+import type { DayWeather } from '../weather/forecast';
+import { hhmm } from '../weather/sun';
+import { weatherText } from './weatherText';
+
+export interface SafetyCard {
+  title: string;
+  /** Label and value rows; `href` makes the value a link. */
+  rows: { label: string; value: string; href?: string; strong?: boolean }[];
+  emergency: string[];
+  advice: string;
+}
+
+/** What someone staying home needs: where, who, until when, and whom to call. */
+export function safetyCard(trip: TripPlan, m: Messages, weather?: DayWeather): SafetyCard {
+  const S = m.safety;
+  const light = tripDaylight(trip);
+  const { base, parking } = trip.location ?? {};
+  const rows: SafetyCard['rows'] = [];
+  const when = [formatDate(trip.date), light?.start !== undefined && S.start(hhmm(light.start))].filter(Boolean).join(' · ');
+  rows.push({ label: S.when, value: when });
+  if (light?.end !== undefined) rows.push({ label: S.back, value: hhmm(light.end), strong: true });
+  else rows.push({ label: S.duration, value: m.trip.hours(trip.durationHours) });
+  if (trip.crag.trim()) rows.push({ label: S.crag, value: trip.crag.trim() });
+  rows.push({ label: S.who, value: trip.climbers.slice(0, trip.partySize).map((c) => c.name).join(', ') });
+  if (base) {
+    rows.push({ label: S.base, value: `${formatPoint(base)} · ${formatDms(base)}`, strong: true });
+    rows.push({ label: S.baseMap, value: navLinks(base).google, href: navLinks(base).google });
+  }
+  if (parking) rows.push({ label: S.parking, value: formatPoint(parking), href: navLinks(parking).google });
+  if (light) rows.push({ label: S.sun, value: S.sunTimes(hhmm(light.sunrise), hhmm(light.sunset)) });
+  if (weather) rows.push({ label: S.weather, value: weatherText(weather, m).line });
+  return { title: S.title(trip.name), rows, emergency: S.numbers, advice: base ? S.advice : S.adviceNoPoint };
+}
+
+/** The card as a message. */
+export function safetyText(card: SafetyCard, m: Messages): string {
+  return [
+    `🆘 ${card.title}`,
+    ...card.rows.map((r) => `${r.label}: ${r.value}`),
+    '',
+    `☎ ${m.safety.emergency}:`,
+    ...card.emergency.map((n) => `  ${n}`),
+    '',
+    card.advice,
+  ].join('\n');
+}

@@ -1,6 +1,7 @@
 import { formatDate } from '../i18n/date';
 import { download } from '../export/download';
 import { tripSummary } from '../export/summary';
+import { safetyCard, safetyText } from '../export/safety';
 import { tripToFile } from '../persistence/storage';
 import { LONG_LINK, tripForSharing, tripLink } from '../share/link';
 import { useI18n } from '../i18n';
@@ -44,6 +45,28 @@ export function ExportMenu() {
     } catch {
       download(`${slug(trip.name)}.txt`, text, 'text/plain');
     }
+  };
+
+  /** Where we are and when we're back, as a message for someone staying home. */
+  const shareSafety = async () => {
+    const text = safetyText(safetyCard(trip, m, extras.weather), m);
+    try {
+      if (navigator.share) await navigator.share({ title: m.safety.title(trip.name), text });
+      else {
+        await navigator.clipboard.writeText(text);
+        toast(E.copied);
+      }
+    } catch (err) {
+      if ((err as Error)?.name === 'AbortError') return;
+      download(`${slug(trip.name)}-safety.txt`, text, 'text/plain');
+    }
+  };
+
+  /** Prints the safety card instead of the checklist. */
+  const printSafety = () => {
+    document.body.classList.add('print-safety');
+    window.addEventListener('afterprint', () => document.body.classList.remove('print-safety'), { once: true });
+    window.print();
   };
 
   /** The message above the link preview: trip name, date and crag. */
@@ -116,6 +139,15 @@ export function ExportMenu() {
             <button role="menuitem" onClick={() => (close(), telegram())}>
               <b>{E.telegram}</b>
               <small>{E.telegramHint}</small>
+            </button>
+            <span className="menu-label">{m.safety.menu}</span>
+            <button role="menuitem" onClick={() => (close(), shareSafety())}>
+              <b>{m.safety.send}</b>
+              <small>{m.safety.menuHint}</small>
+            </button>
+            <button role="menuitem" onClick={() => (close(), printSafety())}>
+              <b>{m.safety.print}</b>
+              <small>{m.safety.printHint}</small>
             </button>
             <span className="menu-label">{E.other}</span>
             <button role="menuitem" onClick={() => (close(), window.print())}>

@@ -80,6 +80,8 @@ export interface GearLockerItem {
   owner: string;
   /** How many of this exact item, e.g. 12 quickdraws. Absent = 1. */
   count?: number;
+  /** Weight of one, in grams (overrides the gear type's typical weight). */
+  weightG?: number;
   size?: string;
   serial?: string;
   /** Dates as YYYY-MM-DD. */

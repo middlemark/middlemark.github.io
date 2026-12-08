@@ -1,3 +1,4 @@
+import { computeLoads, kg } from '../engine/weight';
 import { useState } from 'react';
 import { SUB_DOMAINS, type ChecklistLine, type ClimberId, type EquipmentType, type SectionId } from '../domain/types';
 import { counts, isReady } from '../engine/rules';
@@ -19,6 +20,8 @@ export function PackView() {
   const P = m.pack;
   const { packClimber, setPackClimber, filter, me: myId } = useUI();
   const [hidePacked, setHidePacked] = useState(false);
+  const { library } = useTripView();
+  const loads = computeLoads(trip, analysis.rows, library.items);
   const { climbers, readiness, totals } = analysis;
   // Whose list: null when the user only plans the trip and hasn't picked a climber.
   const me = climbers.find((c) => c.id === packClimber);
@@ -50,6 +53,7 @@ export function PackView() {
                 {c.id === myId && <small className="me-tag"> {m.me.meTag}</small>}
               </span>
               <Meter pct={readiness.byClimber[c.id].pct} small />
+              <small className="pack-load">⚖ {m.load.kg(kg(loads.byClimber[c.id] ?? 0))}</small>
             </button>
           ))}
         </div>

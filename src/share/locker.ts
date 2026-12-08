@@ -35,6 +35,8 @@ function details(i: Partial<GearLockerItem> | undefined): Partial<GearLockerItem
   const out: Partial<GearLockerItem> = {};
   const count = Number(i?.count);
   if (Number.isInteger(count) && count > 1 && count < 10_000) out.count = count;
+  const weight = Number(i?.weightG);
+  if (Number.isFinite(weight) && weight > 0 && weight < 100_000) out.weightG = Math.round(weight);
   if (str(i?.size, 40)) out.size = str(i?.size, 40);
   if (str(i?.serial, 80)) out.serial = str(i?.serial, 80);
   for (const k of ['manufactured', 'purchased', 'inspected', 'retireBy'] as const) if (date(i?.[k])) out[k] = date(i?.[k]);

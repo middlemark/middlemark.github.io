@@ -1,3 +1,4 @@
+import { balanceCarriers, computeLoads, kg } from '../engine/weight';
 import { tripDaylight } from '../engine/daylight';
 import { hhmm } from '../weather/sun';
 import type { ClimberId } from '../domain/types';
@@ -122,11 +123,48 @@ export function TripDetails() {
             </div>
           );
         })}
+        <LoadLine />
         <label className="check me-planner">
           <input type="checkbox" checked={me === 'none'} onChange={(e) => setMe(e.target.checked ? 'none' : undefined)} />
           {m.me.plannerOnly}
         </label>
       </div>
     </details>
+  );
+}
+
+/** Each climber's estimated load, and a fairer split of the team gear one person carries. */
+function LoadLine() {
+  const { dispatch } = useStore();
+  const { trip, analysis, library } = useTripView();
+  const { toast } = useUI();
+  const m = useT();
+  const L = m.load;
+  const loads = computeLoads(trip, analysis.rows, library.items);
+  const changes = balanceCarriers(trip, analysis.rows, library.items);
+  const balance = () => {
+    if (!confirm(L.balanceConfirm(changes.length))) return;
+    for (const c of changes) dispatch({ type: 'line/update', id: c.lineId, patch: { carrier: c.carrier } });
+    toast(L.balanced);
+  };
+  return (
+    <div className="load-line">
+      <span>
+        ⚖ {L.title}:{' '}
+        {analysis.climbers.map((c, i) => (
+          <span key={c.id} className="load-climber">
+            {i > 0 && ' · '}
+            {c.name} <b>{L.kg(kg(loads.byClimber[c.id] ?? 0))}</b>
+          </span>
+        ))}
+        {loads.unassigned > 0 && <span className="load-unassigned"> · {L.unassigned(L.kg(kg(loads.unassigned)))}</span>}
+      </span>
+      {changes.length > 0 && (
+        <button className="link-btn" onClick={balance} title={L.balanceHint}>
+          {L.balance}
+        </button>
+      )}
+      <small className="field-note">{L.note}</small>
+    </div>
   );
 }

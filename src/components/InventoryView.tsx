@@ -95,7 +95,7 @@ function ItemCard({ item, onEdit }: { item: GearLockerItem; onEdit: () => void }
     item.inspected && I.inspectedOn(formatDate(item.inspected)),
     item.retireBy && I.retireOn(formatDate(item.retireBy)),
   ].filter(Boolean);
-  const details = [item.count && item.count > 1 && `×${item.count}`, item.size, item.serial && `#${item.serial}`, item.condition && item.condition !== 'good' && I.conditions[item.condition]].filter(Boolean);
+  const details = [item.count && item.count > 1 && `×${item.count}`, item.size, item.weightG && I.grams(item.weightG), item.serial && `#${item.serial}`, item.condition && item.condition !== 'good' && I.conditions[item.condition]].filter(Boolean);
 
   return (
     <div className={`inv-item ${flags.includes('retire') ? 'retire' : ''}`}>
@@ -179,6 +179,17 @@ function ItemForm({ item, onDone }: { item?: GearLockerItem; onDone: () => void 
         <label className="field">
           <span>{I.size}</span>
           <input value={d.size ?? ''} onChange={text('size')} />
+        </label>
+        <label className="field">
+          <span>{I.weight}</span>
+          <input
+            type="number"
+            min={0}
+            step={5}
+            value={d.weightG ?? ''}
+            placeholder={I.weightPlaceholder}
+            onChange={(e) => set({ weightG: Number(e.target.value) > 0 ? Math.round(Number(e.target.value)) : undefined })}
+          />
         </label>
         <label className="field">
           <span>{I.serial}</span>

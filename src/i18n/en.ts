@@ -386,6 +386,17 @@ export const en = {
     packInPack: 'Mark packing in the Pack view',
   },
 
+  load: {
+    title: 'Estimated load',
+    kg: (n: string) => `${n} kg`,
+    unassigned: (w: string) => `${w} not assigned`,
+    balance: 'Balance team gear',
+    balanceHint: 'Give the team gear one person carries to whoever carries least, heaviest first',
+    balanceConfirm: (n: number) => `Change who carries ${n} team ${n === 1 ? 'item' : 'items'} so the loads come out even? Split gear stays split.`,
+    balanced: 'Team gear balanced',
+    note: 'Typical weights, or your inventory item\'s weight when you picked it. Approach shoes count as worn.',
+  },
+
   me: {
     title: 'Who are you on this trip?',
     intro: 'The Pack view then opens on your list and your column is marked. Saved only on this device, never sent with the trip.',
@@ -496,6 +507,9 @@ export const en = {
     count: 'How many',
     size: 'Size',
     serial: 'Serial no.',
+    weight: 'Weight (g)',
+    weightPlaceholder: 'Typical if empty',
+    grams: (g: number) => `${g} g`,
     manufactured: 'Manufactured',
     purchased: 'Purchased',
     inspected: 'Last inspected',

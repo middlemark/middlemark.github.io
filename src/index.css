@@ -770,3 +770,9 @@ a.btn:hover { border-color: var(--ink-3); }
   .me-chip { padding: 3px; }
   .me-chip-text { display: none; }
 }
+
+/* ── Load weights ────────────────────────────────────────── */
+.load-line { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; font-size: 13.5px; color: var(--ink-2); }
+.load-line .field-note { flex-basis: 100%; }
+.load-unassigned { color: var(--warn); }
+.pack-load { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }

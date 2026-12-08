@@ -1,7 +1,10 @@
 import { safetyCard, safetyGaps, type SafetyGap } from '../export/safety';
 import { useT, type Messages } from '../i18n';
 import { formatDate } from '../i18n/date';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTripView } from '../state/tripContext';
+import { useUI } from '../state/uiContext';
 import { useSafetyActions } from './useSafetyActions';
 
 /** Where each gap is filled in. */
@@ -25,7 +28,7 @@ function goTo(gap: SafetyGap) {
   el.focus({ preventScroll: true });
 }
 
-function Gaps({ gaps, link }: { gaps: SafetyGap[]; link: boolean }) {
+function Gaps({ gaps, onPick }: { gaps: SafetyGap[]; onPick?: (gap: SafetyGap) => void }) {
   const S = useT().safety;
   if (!gaps.length) return <p className="safety-ready">✓ {S.ready}</p>;
   return (
@@ -34,8 +37,8 @@ function Gaps({ gaps, link }: { gaps: SafetyGap[]; link: boolean }) {
       {gaps.map((g, i) => (
         <span key={g}>
           {i > 0 && ' · '}
-          {link ? (
-            <button className="link-btn" onClick={() => goTo(g)}>
+          {onPick ? (
+            <button className="link-btn" onClick={() => onPick(g)}>
               {S.gaps[g]}
             </button>
           ) : (
@@ -68,21 +71,43 @@ function SentLine({ status }: { status: ReturnType<typeof useSafetyActions>['sta
   );
 }
 
-/** The safety card in plan mode: a preview, what's missing, send and print. */
-export function SafetyPanel() {
+/** The safety card as a dialog: a preview, what's missing, when it was sent, send and print. */
+export function SafetyDialog({ onClose }: { onClose: () => void }) {
   const { trip, forecast } = useTripView();
+  const { setMode } = useUI();
   const m = useT();
   const S = m.safety;
   const { shareSafety, printSafety, status } = useSafetyActions();
   const card = safetyCard(trip, m, forecast.kind === 'done' ? forecast.day : undefined);
   const gaps = safetyGaps(trip);
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+
+  /** Close, switch to plan mode and go to the field once it's on screen. */
+  const fill = (gap: SafetyGap) => {
+    onClose();
+    setMode('plan');
+    requestAnimationFrame(() => requestAnimationFrame(() => goTo(gap)));
+  };
+
   return (
-    <details className="card safety-panel" open>
-      <summary>
-        <h2>🆘 {S.menu}</h2>
-        {status && <span className={`safety-badge ${status.stale ? 'stale' : ''}`}>{status.stale ? S.badgeStale : S.badge[status.how]}</span>}
-        <span className="safety-why">{S.why}</span>
-      </summary>
+    <dialog ref={ref} className="locker safety-dialog" onClose={onClose} onCancel={onClose}>
+      <header>
+        <h2>
+          🆘 {S.menu}{' '}
+          {status && <span className={`safety-badge ${status.stale ? 'stale' : ''}`}>{status.stale ? S.badgeStale : S.badge[status.how]}</span>}
+        </h2>
+        <button className="icon" aria-label={m.common.close} onClick={onClose}>
+          ×
+        </button>
+      </header>
+      <p className="locker-intro">
+        <b>{trip.name}</b> · {S.why}
+      </p>
       <div className="safety-body">
         <dl className="safety-preview">
           {card.rows
@@ -97,7 +122,7 @@ export function SafetyPanel() {
             ))}
         </dl>
         <p className="safety-numbers">☎ {card.emergency.join(' · ')}</p>
-        <Gaps gaps={gaps} link />
+        <Gaps gaps={gaps} onPick={fill} />
         <SentLine status={status} />
         <div className="safety-actions">
           <button className="primary" onClick={shareSafety}>
@@ -106,7 +131,26 @@ export function SafetyPanel() {
           <button onClick={printSafety}>🖨 {S.printShort}</button>
         </div>
       </div>
-    </details>
+    </dialog>
+  );
+}
+
+/** Next to plan | pack | inventory: opens the safety card, with a dot for sent, changed or not sent. */
+export function SafetyButton() {
+  const [open, setOpen] = useState(false);
+  const S = useT().safety;
+  const { status } = useSafetyActions();
+  const state = !status ? 'unsent' : status.stale ? 'stale' : 'sent';
+  const label = `${S.menu}: ${state === 'unsent' ? S.notSent : state === 'stale' ? S.badgeStale : S.badge[status!.how]}`;
+  return (
+    <>
+      <button className={`safety-btn ${state}`} aria-label={label} title={label} onClick={() => setOpen(true)}>
+        🆘<span className="safety-btn-text">{S.short}</span>
+        <i className="safety-dot" aria-hidden="true" />
+      </button>
+      {/* Outside the header, so the header's dark button styles don't reach it. */}
+      {open && createPortal(<SafetyDialog onClose={() => setOpen(false)} />, document.body)}
+    </>
   );
 }
 
@@ -121,7 +165,7 @@ export function SafetyReminder() {
     <div className={`card safety-reminder ${done ? 'done' : ''}`}>
       <div>
         {done ? <b>🆘 {S.menu}</b> : <b>🆘 {S.reminder}</b>}
-        {status ? <SentLine status={status} /> : <Gaps gaps={gaps} link={false} />}
+        {status ? <SentLine status={status} /> : <Gaps gaps={gaps} />}
       </div>
       <button className={done ? '' : 'primary'} onClick={shareSafety}>
         📤 {done ? S.sendAgain : S.sendShort}

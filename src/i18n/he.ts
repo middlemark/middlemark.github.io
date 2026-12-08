@@ -398,6 +398,7 @@ export const he: Messages = {
     menu: 'כרטיס בטיחות',
     send: 'שליחת כרטיס הבטיחות',
     sendShort: 'שליחה',
+    short: 'בטיחות',
     sendAgain: 'שליחה שוב',
     notSent: 'עוד לא נשלח מהמכשיר הזה.',
     how: { sent: 'נשלח', printed: 'הודפס' },

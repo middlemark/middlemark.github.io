@@ -401,6 +401,7 @@ export const en = {
     menu: 'Safety card',
     send: 'Send the safety card',
     sendShort: 'Send',
+    short: 'Safety',
     sendAgain: 'Send again',
     notSent: 'Not sent yet from this device.',
     how: { sent: 'Sent', printed: 'Printed' },

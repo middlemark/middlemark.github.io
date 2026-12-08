@@ -108,7 +108,8 @@ button.icon:hover { color: var(--ink); }
 .brand svg { width: 26px; height: 26px; color: var(--rope); }
 .trip-switcher { display: flex; gap: 6px; align-items: center; }
 .trip-switcher select { max-width: 280px; font-weight: 600; }
-.app-header .mode-switch { margin: 0 auto; background: #2c3a35; border-color: #3d4d47; }
+.app-header .mode-row { display: flex; gap: 6px; align-items: center; margin: 0 auto; }
+.app-header .mode-switch { background: #2c3a35; border-color: #3d4d47; }
 .app-header .mode-switch button { background: none; padding: 6px 22px; font-weight: 700; }
 .app-header .mode-switch button + button { border-inline-start-color: #3d4d47; }
 .app-header .mode-switch button.on { background: var(--paper); color: var(--ink); }
@@ -426,7 +427,8 @@ span.cell { cursor: default; }
   .brand span { display: none; }
   .trip-switcher { flex: 1 1 calc(100% - 60px); min-width: 0; }
   .trip-switcher select { flex: 1; max-width: none; min-width: 0; }
-  .app-header .mode-switch { order: 3; margin: 0; flex: 1 1 auto; min-width: 150px; }
+  .app-header .mode-row { order: 3; margin: 0; flex: 1 1 auto; min-width: 200px; }
+  .app-header .mode-switch { flex: 1; }
   .app-header .mode-switch button { flex: 1; }
   .header-actions { order: 4; }
   .header-actions > button { padding: 7px 10px; }
@@ -770,7 +772,7 @@ a.btn:hover { border-color: var(--ink-3); }
 @media (min-width: 561px) and (max-width: 1279px) {
   .me-chip { padding: 3px; }
   .me-chip-text { display: none; }
-  .app-header .mode-switch button { padding: 6px 16px; }
+  .app-header .mode-switch button { padding: 6px 10px; }
 }
 
 .sun-line { margin: 0; padding: 0 18px 12px; font-size: 13px; color: var(--ink-2); }
@@ -795,11 +797,13 @@ a.btn:hover { border-color: var(--ink-3); }
 .menu-row .icon:hover { color: var(--danger); }
 
 /* ── Safety card ─────────────────────────────────────────── */
-.safety-panel { border-inline-start: 4px solid var(--danger); padding: 12px 16px; }
-.safety-panel summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; cursor: pointer; }
-.safety-panel summary h2 { margin: 0; font-size: 18px; }
-.safety-why { color: var(--ink-2); font-size: 13.5px; }
-.safety-body { display: grid; gap: 10px; margin-top: 10px; }
+.safety-dialog { width: min(620px, 94vw); }
+.safety-dialog h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.safety-body { display: grid; gap: 12px; }
+.app-header .safety-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; padding: 6px 12px; white-space: nowrap; }
+.safety-dot { position: absolute; top: -3px; inset-inline-end: -3px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--ink); background: var(--warn); }
+.safety-btn.sent .safety-dot { background: var(--ok); }
+.safety-btn.stale .safety-dot { background: var(--danger); }
 .safety-preview { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 16px; margin: 0; }
 .safety-preview > div { display: grid; gap: 1px; }
 .safety-preview dt { font-size: 12px; color: var(--ink-3); font-weight: 600; }
@@ -819,5 +823,9 @@ a.btn:hover { border-color: var(--ink-3); }
 .safety-unsent { margin: 0; font-size: 13px; color: var(--ink-3); }
 .safety-badge { font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
 .safety-badge.stale { background: #fdecea; color: var(--danger); }
-.safety-panel:has(.safety-sent) { border-inline-start-color: var(--ok); }
 .safety-reminder.done { border-inline-start-color: var(--ok); }
+/* The safety button is icon only where the header is tight. */
+@media (min-width: 561px) and (max-width: 1279px), (max-width: 420px) {
+  .safety-btn-text { display: none; }
+  .app-header .safety-btn { padding: 6px 9px; }
+}

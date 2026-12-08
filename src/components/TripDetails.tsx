@@ -1,3 +1,5 @@
+import { tripDaylight } from '../engine/daylight';
+import { hhmm } from '../weather/sun';
 import type { ClimberId } from '../domain/types';
 import { useUI } from '../state/uiContext';
 import { DateField } from './DateField';
@@ -16,6 +18,7 @@ export function TripDetails() {
   const { me, setMe } = useUI();
   const { dispatch } = useStore();
   const { trip, analysis } = useTripView();
+  const light = tripDaylight(trip);
   const m = useT();
   const T = m.trip;
   const meta = (patch: TripMeta) => dispatch({ type: 'trip/meta', patch });
@@ -40,6 +43,10 @@ export function TripDetails() {
           <DateField value={trip.date} onChange={(date) => meta({ date })} />
         </label>
         <label className="field">
+          <span>{T.startTime}</span>
+          <input type="time" value={trip.startTime ?? ''} onChange={(e) => meta({ startTime: e.target.value || undefined })} />
+        </label>
+        <label className="field">
           <span>{T.duration}</span>
           <input type="number" min={0} step={0.5} value={trip.durationHours} onChange={(e) => meta({ durationHours: n(e.target.value) })} />
         </label>
@@ -56,6 +63,13 @@ export function TripDetails() {
           </select>
         </label>
       </div>
+      {light && (
+        <p className={`sun-line ${light.dark ? 'dark' : ''}`}>
+          {T.sunLine(hhmm(light.sunrise), hhmm(light.sunset), hhmm(light.sunset - light.sunrise))}
+          {light.end !== undefined && ` · ${T.until(hhmm(light.end))}`}
+          {light.dark && ` · 🔦 ${T.needsHeadlamp}`}
+        </p>
+      )}
 
       <TripLinks />
 

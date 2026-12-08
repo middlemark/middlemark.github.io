@@ -1,3 +1,4 @@
+import { hhmm } from '../weather/sun';
 import { createContext, useContext } from 'react';
 import type { ChecklistLine, EquipmentType, TripPlan } from '../domain/types';
 import type { Alert } from '../engine/rules';
@@ -148,6 +149,11 @@ export function formatAlert(
       return { title: m.alerts.carriers(lines.length), detail: lines.map(itemName).join(', ') };
     case 'rack':
       return { title: m.alerts.rack(m.bolting[d.style]), detail: m.alerts.rackDetail };
+    case 'daylight':
+      return {
+        title: m.alerts.daylight(d.why, hhmm(d.why === 'beforeSunrise' ? d.sunrise : d.why === 'afterSunset' ? d.sunset : d.sunset - d.sunrise)),
+        detail: d.end !== undefined ? m.alerts.daylightDetail(hhmm(d.end)) : m.alerts.daylightZone,
+      };
     case 'retired-gear':
       return { title: m.alerts.retiredGear(lines.length), detail: lines.map(itemName).join(' · ') };
     case 'climber-kit': {

@@ -178,6 +178,8 @@ export interface TripPlan {
   links?: TripLink[];
   partySize: PartySize;
   durationHours: number;
+  /** When the day starts at the crag, "HH:MM" (for the daylight check). */
+  startTime?: string;
   maxRappelM: number;
   bolting: BoltingStyle;
   /** Always three slots; only the first `partySize` are active. */

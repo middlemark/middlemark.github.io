@@ -1,4 +1,5 @@
 import type { ChecklistLine, ClimberId, EquipmentType, SectionId, TripPlan } from '../domain/types';
+import { tripDaylight } from './daylight';
 
 /**
  * Minimum personal kit: what every climber needs on their own list. Each need is met by any of
@@ -25,7 +26,8 @@ export const KIT_NEEDS: KitNeed[] = [
   // One for the belay device, one for the sling / PAS.
   { id: 'lockers', types: ['sport-lockers', 'locking-biners'], min: 2, sections: CLIMBING },
   { id: 'hitch', types: ['friction-hitch'], min: 1, sections: ['multipitch'] },
-  { id: 'headlamp', types: ['headlamp'], min: 1, sections: ['multipitch'] },
+  // Also on any trip that runs into the dark (see needsFor).
+  { id: 'headlamp', types: ['headlamp', 'day-headlamp'], min: 1, sections: ['multipitch'] },
 ];
 
 /**
@@ -55,7 +57,10 @@ export interface KitItem {
   add?: KitAdd;
 }
 
-const needsFor = (trip: TripPlan) => KIT_NEEDS.filter((n) => n.sections.some((s) => trip.sections[s]));
+const needsFor = (trip: TripPlan) => {
+  const dark = !!tripDaylight(trip)?.dark;
+  return KIT_NEEDS.filter((n) => n.sections.some((s) => trip.sections[s]) || (dark && n.id === 'headlamp'));
+};
 
 /** Climbers on the trip (the first `partySize` slots). */
 const activeIds = (trip: TripPlan) => trip.climbers.slice(0, trip.partySize).map((c) => c.id);

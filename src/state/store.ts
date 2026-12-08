@@ -28,7 +28,7 @@ import type { PersistedState } from '../persistence/storage';
 
 export type State = PersistedState;
 
-export type TripMeta = Partial<Pick<TripPlan, 'name' | 'date' | 'crag' | 'durationHours' | 'maxRappelM' | 'bolting' | 'links'>>;
+export type TripMeta = Partial<Pick<TripPlan, 'name' | 'date' | 'crag' | 'durationHours' | 'startTime' | 'maxRappelM' | 'bolting' | 'links'>>;
 
 export type Action =
   | { type: 'trip/new'; m: Messages }

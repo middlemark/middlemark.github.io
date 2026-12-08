@@ -189,7 +189,7 @@ details:not([open]) > summary .chev::after { content: '▸'; }
 .trip-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 0 18px 12px; }
 .span-2 { grid-column: span 2; }
 .trip-grid .field:nth-child(n + 2) { grid-column: span 1; }
-.trip-grid { grid-template-columns: 2fr 1fr 1fr 1fr 1fr; }
+.trip-grid { grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr; }
 .trip-grid .span-2 { grid-column: span 1; }
 .party { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; padding: 12px 18px 16px; border-top: 1px solid var(--rule-2); }
 .climber-chip { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 5px 9px; align-items: center; padding: 8px 10px; border: 1px solid var(--rule-2); border-radius: 10px; background: var(--paper); min-width: 230px; flex: 1; max-width: 340px; }
@@ -760,3 +760,7 @@ a.btn:hover { border-color: var(--ink-3); }
   .me-chip-text { display: none; }
   .app-header .mode-switch button { padding: 6px 16px; }
 }
+
+.sun-line { margin: 0; padding: 0 18px 12px; font-size: 13px; color: var(--ink-2); }
+.sun-line.dark { color: var(--warn); font-weight: 600; }
+@media (max-width: 760px) { .sun-line { padding: 0 14px 12px; } }

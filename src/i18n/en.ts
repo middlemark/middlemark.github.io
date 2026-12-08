@@ -64,6 +64,7 @@ export const en = {
     water: { label: 'Personal Water', hint: 'Name = container (e.g. 1.5L bladder)' },
     snacks: { label: 'Snacks & Fuel', hint: 'Name = items, qty = calories' },
     'sun-layers': { label: 'Sun / Weather Layers' },
+    'day-headlamp': { label: 'Headlamp', verify: 'Batteries charged', hint: 'For the walk out after dark' },
     'guide-device': { label: 'Guide-Mode Belay Device' },
     pas: { label: 'Dynamic Personal Anchor System' },
     'friction-hitch': { label: 'Third-Hand Friction Hitch Loop', verify: 'Hitch tied & grab-tested on rope' },
@@ -172,6 +173,10 @@ export const en = {
     cragPlaceholder: 'e.g. Yellow Spur, Eldorado',
     date: 'Date',
     duration: 'Duration (h)',
+    startTime: 'Start time',
+    sunLine: (rise: string, set: string, day: string) => `☀ Sunrise ${rise} · sunset ${set} · ${day} h of daylight`,
+    until: (end: string) => `planned until ${end}`,
+    needsHeadlamp: 'headlamps needed',
     maxRappel: 'Max rappel (m)',
     bolting: 'Bolting',
     party: 'Party',
@@ -605,6 +610,14 @@ export const en = {
     climberKit: (name: string, n: number) => `${name}: ${n} minimum kit ${plural(n, 'item', 'items')} missing`,
     climberKitDetail: (items: string) => `${items}. Add them, or borrow them from a teammate in the kit badge next to the climber's name.`,
     fixAddMissing: 'Add missing',
+    daylight: (why: 'afterSunset' | 'beforeSunrise' | 'longerThanDay', sun: string) =>
+      ({
+        afterSunset: `The day ends after sunset (${sun}): everyone needs a headlamp`,
+        beforeSunrise: `The day starts before sunrise (${sun}): everyone needs a headlamp`,
+        longerThanDay: `The day is longer than the daylight (${sun} h): everyone needs a headlamp`,
+      })[why],
+    daylightDetail: (end: string) => `Planned until ${end}. Sun times are for this device's time zone.`,
+    daylightZone: "Add a start time to the trip for a closer check. Sun times are for this device's time zone.",
     retiredGear: (n: number) => `${n} ${plural(n, 'item is', 'items are')} past retirement on the trip date`,
   },
 

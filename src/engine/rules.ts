@@ -2,6 +2,7 @@ import { BUILTIN_BY_ID } from '../domain/catalog';
 import { gearDay, itemFlags } from '../domain/inventory';
 import type { BoltingStyle, ChecklistLine, ClimberId, EquipmentType, GearLockerItem, PartySize, SectionId, TripPlan } from '../domain/types';
 import { activeClimbers, activeLines, recommendedAnchorLockers } from './allocation';
+import { tripDaylight } from './daylight';
 import { climberKit, mergeAdds, type KitAdd } from './kit';
 
 export const LITERS_PER_PERSON_HOUR = 0.5;
@@ -27,7 +28,8 @@ export type AlertData =
   | { kind: 'carriers' }
   | { kind: 'rack'; style: Exclude<BoltingStyle, 'bolted'> }
   | { kind: 'climber-kit'; climberId: ClimberId; missing: string[] }
-  | { kind: 'retired-gear'; on: string };
+  | { kind: 'retired-gear'; on: string }
+  | { kind: 'daylight'; why: 'afterSunset' | 'beforeSunrise' | 'longerThanDay'; sunrise: number; sunset: number; end?: number };
 
 export interface Alert {
   /** The kind, plus the climber for per-climber alerts. */
@@ -223,6 +225,10 @@ export function evaluate(trip: TripPlan, rows: Row[], totals: Totals, types?: Ma
     if (retired.length)
       push(retired.some((r) => r.type.critical) ? 'danger' : 'warning', { kind: 'retired-gear', on }, { lineIds: retired.map((r) => r.line.id) });
   }
+
+  // Daylight: a day that runs into the dark puts a headlamp on everyone's minimal kit.
+  const light = tripDaylight(trip);
+  if (light?.dark) push('warning', { kind: 'daylight', why: light.dark, sunrise: light.sunrise, sunset: light.sunset, end: light.end });
 
   // 8. Rack hint for non-sport routes
   if (trip.bolting !== 'bolted') {

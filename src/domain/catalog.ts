@@ -27,6 +27,8 @@ const defs: Def[] = [
   { id: 'water', label: 'Personal Water', section: 'sport', subDomain: 'food', allocation: 'perPerson', unit: 'liters', defaultQty: 1.5, hint: 'Name = container (e.g. 1.5L bladder)' },
   { id: 'snacks', label: 'Snacks & Fuel', section: 'sport', subDomain: 'food', allocation: 'perPerson', unit: 'kcal', defaultQty: 600, hint: 'Name = items, qty = calories' },
   { id: 'sun-layers', label: 'Sun / Weather Layers', section: 'sport', subDomain: 'outdoor', allocation: 'perPerson', unit: 'count', defaultQty: 1 },
+  // Not on new trips (no rows, so share links stay compatible): added when a day runs into the dark.
+  { id: 'day-headlamp', label: 'Headlamp', section: 'sport', subDomain: 'outdoor', allocation: 'perPerson', unit: 'count', defaultQty: 1, verify: 'Batteries charged', hint: 'For the walk out after dark', defaults: [] },
 
   // ── 2. Multipitch & Self-Rappel · Climbing ─────────────────────
   { id: 'guide-device', label: 'Guide-Mode Belay Device', section: 'multipitch', subDomain: 'climbing', allocation: 'perPerson', unit: 'count', defaultQty: 1 },

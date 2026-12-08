@@ -42,7 +42,7 @@ export function loadState(): PersistedState {
   return {
     trips: Array.isArray(trips) ? trips : [],
     activeTripId: read<string | null>('active', null),
-    library: { items: library.items ?? [], customTypes: library.customTypes ?? [], crags: (library.crags ?? []).map(upgradeNames) },
+    library: { items: library.items ?? [], customTypes: library.customTypes ?? [], crags: (library.crags ?? []).map(upgradeNames), templates: library.templates ?? [] },
   };
 }
 

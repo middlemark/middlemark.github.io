@@ -17,6 +17,7 @@ export function AppHeader() {
   const { mode, setMode, openLocker, toast, askWho } = useUI();
   const { m, locale, setLocale } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
+  const templates = state.library.templates ?? [];
   const H = m.header;
 
   const onImport = async (file: File | undefined) => {
@@ -65,6 +66,37 @@ export function AppHeader() {
             <>
               <button role="menuitem" onClick={() => (close(), dispatch({ type: 'trip/new', m }))}>
                 <b>{H.newTrip}</b>
+              </button>
+              {templates.length > 0 && <span className="menu-label">{H.fromTemplate}</span>}
+              {templates.map((t) => (
+                <div className="menu-row" key={t.id}>
+                  <button role="menuitem" onClick={() => (close(), dispatch({ type: 'trip/fromTemplate', id: t.id }), toast(H.fromTemplateDone(t.name)))}>
+                    <b>{t.name}</b>
+                    <small>{H.templateHint}</small>
+                  </button>
+                  <button
+                    className="icon"
+                    aria-label={H.removeTemplate(t.name)}
+                    title={H.removeTemplate(t.name)}
+                    onClick={() => confirm(H.removeTemplateConfirm(t.name)) && dispatch({ type: 'template/remove', id: t.id })}
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              <button
+                role="menuitem"
+                onClick={() => {
+                  close();
+                  const name = prompt(H.saveTemplatePrompt, trip.name)?.trim();
+                  if (!name) return;
+                  if (templates.some((t) => t.name === name) && !confirm(H.replaceTemplate(name))) return;
+                  dispatch({ type: 'template/save', name });
+                  toast(H.templateSaved(name));
+                }}
+              >
+                <b>{H.saveTemplate}</b>
+                <small>{H.saveTemplateHint}</small>
               </button>
               <button role="menuitem" onClick={() => (close(), dispatch({ type: 'trip/duplicate', m }))}>
                 <b>{H.duplicateTrip}</b>

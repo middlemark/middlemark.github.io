@@ -9,6 +9,7 @@ import {
   type Library,
   type PartySize,
   type TripPlan,
+  type TripTemplate,
 } from '../domain/types';
 
 export function uid(prefix = ''): string {
@@ -175,6 +176,32 @@ export function duplicateTrip(trip: TripPlan, m: Messages = en): TripPlan {
     id: uid('t_'),
     name: m.defaults.copyOf(trip.name),
     lines: trip.lines.map((l) => ({ ...l, id: uid('l_'), packed: false, verified: false })),
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+/** A trip as a template: nothing packed or checked, no date, no inventory links kept to stale items. */
+export function templateFromTrip(trip: TripPlan, name: string): TripTemplate {
+  const copy = structuredClone(trip);
+  return {
+    id: uid('tpl_'),
+    name,
+    savedAt: Date.now(),
+    trip: { ...copy, name, date: '', lines: copy.lines.map((l) => ({ ...l, packed: false, verified: false })) },
+  };
+}
+
+/** A new trip from a template, dated today, brought up to the current gear catalog. */
+export function tripFromTemplate(template: TripTemplate): TripPlan {
+  const now = Date.now();
+  const t = migrateTrip(structuredClone(template.trip));
+  return {
+    ...t,
+    id: uid('t_'),
+    name: template.name,
+    date: new Date().toISOString().slice(0, 10),
+    lines: t.lines.map((l) => ({ ...l, id: uid('l_') })),
     createdAt: now,
     updatedAt: now,
   };

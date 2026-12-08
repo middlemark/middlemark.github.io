@@ -788,3 +788,8 @@ a.btn:hover { border-color: var(--ink-3); }
 .load-line .field-note { flex-basis: 100%; }
 .load-unassigned { color: var(--warn); }
 .pack-load { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+/* A menu item with a delete button beside it (trip templates). */
+.menu-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px; }
+.menu-row .icon { color: var(--ink-3); }
+.menu-row .icon:hover { color: var(--danger); }

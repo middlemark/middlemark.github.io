@@ -20,6 +20,8 @@ import {
   migrateTrip,
   setPartySize,
   uid,
+  templateFromTrip,
+  tripFromTemplate,
 } from '../engine/allocation';
 import type { KitAdd } from '../engine/kit';
 import type { AlertFix } from '../engine/rules';
@@ -32,6 +34,9 @@ export type TripMeta = Partial<Pick<TripPlan, 'name' | 'date' | 'crag' | 'durati
 
 export type Action =
   | { type: 'trip/new'; m: Messages }
+  | { type: 'template/save'; name: string }
+  | { type: 'template/remove'; id: string }
+  | { type: 'trip/fromTemplate'; id: string }
   | { type: 'trip/select'; id: string }
   | { type: 'trip/duplicate'; m: Messages }
   | { type: 'locale/apply'; locale: Locale }
@@ -114,6 +119,22 @@ export function reducer(state: State, action: Action): State {
     }
     case 'trip/select':
       return { ...state, activeTripId: action.id };
+    case 'template/save': {
+      const current = activeTrip(state);
+      if (!current) return state;
+      const template = templateFromTrip(current, action.name);
+      // Saving under an existing name replaces that template.
+      const others = (state.library.templates ?? []).filter((t) => t.name !== action.name);
+      return { ...state, library: { ...state.library, templates: [...others, template] } };
+    }
+    case 'template/remove':
+      return { ...state, library: { ...state.library, templates: (state.library.templates ?? []).filter((t) => t.id !== action.id) } };
+    case 'trip/fromTemplate': {
+      const template = state.library.templates?.find((t) => t.id === action.id);
+      if (!template) return state;
+      const trip = tripFromTemplate(template);
+      return { ...state, trips: [...state.trips, trip], activeTripId: trip.id };
+    }
     case 'trip/duplicate': {
       const current = activeTrip(state);
       if (!current) return state;

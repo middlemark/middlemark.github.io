@@ -204,6 +204,16 @@ export interface Library {
   customTypes: EquipmentType[];
   /** Saved crags with their coordinates. */
   crags: CragRecord[];
+  /** Trips saved as a starting point for new ones (this device only). */
+  templates?: TripTemplate[];
+}
+
+/** A trip to start new ones from: gear, quantities, party, links; nothing packed or checked. */
+export interface TripTemplate {
+  id: string;
+  name: string;
+  trip: TripPlan;
+  savedAt: number;
 }
 
 /** Input step per tracking unit. Display text lives in src/i18n. */

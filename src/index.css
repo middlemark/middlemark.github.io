@@ -718,3 +718,16 @@ a.btn:hover { border-color: var(--ink-3); }
   .matrix-row .row-title { justify-content: space-between; }
   .matrix-row .row-qty { margin-inline-start: auto; }
 }
+
+/* Who carries a team item: tappable initials on larger screens; on phones a read-only chip
+   that opens the side panel, so a stray touch can't reassign gear. */
+.carrier-chip { display: none; }
+@media (max-width: 560px) {
+  .matrix-row.team .carrier-picker { display: none; }
+  .carrier-chip { display: inline-flex; align-items: center; gap: 6px; justify-self: end; max-width: 100%; min-width: 0; min-height: 36px; padding: 3px 10px 3px 4px; border-radius: 99px; font-size: 13px; background: var(--card); }
+  [dir='rtl'] .carrier-chip { padding: 3px 4px 3px 10px; }
+  .carrier-chip .avatar { width: 26px; height: 26px; font-size: 11px; }
+  .carrier-chip-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .carrier-chip.warn { border: 1px dashed #e9b949; background: var(--warn-soft); color: var(--warn); font-weight: 700; padding-inline-start: 10px; }
+  .carrier-chip .row-open { font-size: 15px; }
+}

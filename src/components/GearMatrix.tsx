@@ -174,6 +174,39 @@ function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] })
   );
 }
 
+/**
+ * Phones only (CSS): who carries a team item, read-only. A tap opens the item's side panel to
+ * change it, so a stray touch while scrolling can't reassign gear.
+ */
+function CarrierChip({ group, warn }: { group: Group; warn: boolean }) {
+  const { openDrawer } = useUI();
+  const { analysis } = useTripView();
+  const m = useT();
+  const { line } = group.rows[0];
+  const at = analysis.climbers.findIndex((c) => c.id === line.carrier);
+  const who = at >= 0 ? analysis.climbers[at] : undefined;
+  return (
+    <button className={`carrier-chip ${warn ? 'warn' : ''}`} title={m.carrier.change} onClick={() => openDrawer(group.id)}>
+      {who ? (
+        <>
+          <span className={`avatar a${at}`} aria-hidden="true">
+            {initials(who.name, at)}
+          </span>
+          <span className="carrier-chip-name">{who.name}</span>
+        </>
+      ) : line.carrier === 'split' ? (
+        <>
+          <span className="carrier-initial" aria-hidden="true">½</span>
+          {m.carrier.splitShort}
+        </>
+      ) : (
+        <span className="carrier-chip-name">{line.qty > 0 ? m.carrier.who : '—'}</span>
+      )}
+      <span className="row-open" aria-hidden="true">›</span>
+    </button>
+  );
+}
+
 function TeamRow({ group }: { group: Group }) {
   const { dispatch } = useStore();
   const { flagged, analysis } = useTripView();
@@ -187,6 +220,7 @@ function TeamRow({ group }: { group: Group }) {
     <div className={`matrix-row team ${skipped ? 'skipped' : ''}`}>
       <RowLabel group={group} name={line.name.trim() || undefined} qty={skipped ? undefined : qtyText(line.qty, type, m)} />
       <CarrierPicker line={line} warn={needsCarrier} disabled={skipped} />
+      <CarrierChip group={group} warn={needsCarrier} />
       <button
         id={`line-${line.id}`}
         className={`cell ${state} ${flagged.has(line.id) ? 'flagged' : ''}`}

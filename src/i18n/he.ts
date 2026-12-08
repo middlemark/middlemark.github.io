@@ -382,6 +382,7 @@ export const he: Messages = {
     who: 'מי סוחב?',
     unassigned: 'לא שובץ',
     splitShort: 'משקל מחולק',
+    change: 'בחירת מי סוחב בפרטי הפריט',
   },
 
   drawer: {

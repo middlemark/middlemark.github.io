@@ -385,6 +385,7 @@ export const en = {
     who: 'Who carries?',
     unassigned: 'UNASSIGNED',
     splitShort: 'split load',
+    change: 'Choose who carries it in the item details',
   },
 
   drawer: {

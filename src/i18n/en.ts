@@ -190,6 +190,28 @@ export const en = {
     removeLink: (label: string) => `Remove link ${label}`,
   },
 
+  weather: {
+    title: (date: string) => `Weather on ${date}`,
+    show: 'Show forecast',
+    privacy: 'Sends the crag coordinates and the date to Open-Meteo, a free weather service.',
+    loading: 'Loading the forecast…',
+    failed: 'The forecast didn’t load.',
+    retry: 'Try again',
+    past: 'The trip date has passed.',
+    far: (from: string) => `Forecasts reach 16 days ahead: this one will be available from ${from}.`,
+    gusts: 'Gusts',
+    rain: 'Rain',
+    kmh: (n: number) => `${n} km/h`,
+    mm: (n: number) => `${n} mm`,
+    wind: (s: string) => `wind ${s}`,
+    chance: (n: number) => `up to ${n}%`,
+    gustWarn: { warn: 'Strong gusts: unpleasant, take care at exposed belays.', danger: 'Very strong gusts: risky on exposed routes and rappels.' } as Record<'warn' | 'danger', string>,
+    rainWarn: { warn: 'Rain is possible: rock may be wet.', danger: 'Rain is likely: expect wet rock (sandstone needs days to dry).' } as Record<'warn' | 'danger', string>,
+    hourly: 'Hourly forecast',
+    daylight: 'Wind and rain during daylight hours',
+    legend: 'Each hour: temperature, gusts in km/h with the wind direction, and the chance of rain',
+  },
+
   location: {
     title: 'Location',
     search: 'Find a crag or paste a location',

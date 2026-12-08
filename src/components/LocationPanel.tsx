@@ -16,6 +16,7 @@ import { useStore } from '../state/store';
 import { useTripView } from '../state/tripContext';
 import { useUI } from '../state/uiContext';
 import type { PointKind } from './LocationMap';
+import { WeatherPanel } from './WeatherPanel';
 
 const LocationMap = lazy(() => import('./LocationMap'));
 
@@ -370,6 +371,8 @@ export function LocationPanel() {
         {loc.parking && loc.base && (
           <p className="location-note">{L10n.apart((distanceM(loc.parking, loc.base) / 1000).toLocaleString(m.numberLocale, { maximumFractionDigits: 1 }))}</p>
         )}
+
+        {trip.date && (loc.base || loc.parking) && <WeatherPanel point={(loc.base ?? loc.parking)!} date={trip.date} />}
 
         <button className="map-toggle" aria-expanded={mapOpen} onClick={() => setMapOpen(!mapOpen)}>
           🗺 {mapOpen ? L10n.hideMap : L10n.showMap}

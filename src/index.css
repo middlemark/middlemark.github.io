@@ -674,3 +674,24 @@ a.btn:hover { border-color: var(--ink-3); }
 .inv-form-actions { display: flex; justify-content: space-between; gap: 8px; }
 .link-btn { border: none; background: none; padding: 2px 0; color: var(--ink-2); text-decoration: underline; font-size: 12px; justify-self: start; }
 @media (max-width: 720px) { .inv-grid { grid-template-columns: 1fr 1fr; } .inventory-head { grid-template-columns: 1fr; } }
+
+/* ── Weather ────────────────────────────────────────────────── */
+.weather { display: grid; gap: 8px; border-top: 1px solid var(--rule-2); padding-top: 10px; }
+.weather > button { justify-self: start; }
+.weather-title { margin: 0; font-size: 15px; }
+.weather-sum { display: flex; flex-wrap: wrap; gap: 8px; }
+.wx { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; padding: 6px 10px; border-radius: 8px; background: var(--paper); border: 1px solid var(--rule-2); }
+.wx small { color: var(--ink-3); flex-basis: 100%; }
+.wx.warn { background: var(--warn-soft); border-color: transparent; }
+.wx.danger { background: var(--danger-soft); border-color: transparent; }
+.wx.danger b { color: var(--danger); }
+.weather-warn { margin: 0; font-size: 13px; font-weight: 600; }
+.weather-warn.warn { color: var(--warn); }
+.weather-warn.danger { color: var(--danger); }
+.weather-hours { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
+.wx-hour { display: grid; justify-items: center; gap: 2px; min-width: 46px; padding: 6px 2px; border-radius: 8px; background: var(--paper); font-size: 12px; font-variant-numeric: tabular-nums; }
+.wx-time { color: var(--ink-3); direction: ltr; }
+.wx-gust, .wx-rain { padding: 0 4px; border-radius: 4px; }
+.wx-gust i { display: inline-block; font-style: normal; margin-inline-end: 1px; }
+.wx-gust.warn, .wx-rain.warn { background: var(--warn-soft); color: var(--warn); font-weight: 700; }
+.wx-gust.danger, .wx-rain.danger { background: var(--danger-soft); color: var(--danger); font-weight: 700; }

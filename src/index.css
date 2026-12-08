@@ -695,3 +695,6 @@ a.btn:hover { border-color: var(--ink-3); }
 .wx-gust i { display: inline-block; font-style: normal; margin-inline-end: 1px; }
 .wx-gust.warn, .wx-rain.warn { background: var(--warn-soft); color: var(--warn); font-weight: 700; }
 .wx-gust.danger, .wx-rain.danger { background: var(--danger-soft); color: var(--danger); font-weight: 700; }
+
+.build-stamp { display: block; margin-top: 2px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.build-stamp a { color: inherit; }

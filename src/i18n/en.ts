@@ -10,6 +10,7 @@ export const en = {
 
   app: {
     name: 'Middlemark',
+    builtAt: (when: string) => `Version built ${when}`,
     footer: (items: number) => `Saved on this device · works offline · ${items} ${plural(items, 'item', 'items')} in your inventory`,
     language: 'Language',
   },

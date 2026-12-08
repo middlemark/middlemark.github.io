@@ -12,6 +12,7 @@ import { TripDetails } from './components/TripDetails';
 import { LocationPanel } from './components/LocationPanel';
 import { SectionPanel } from './components/SectionPanel';
 import { LineDrawer } from './components/LineDrawer';
+import { BuildStamp } from './components/BuildStamp';
 import { InventoryView } from './components/InventoryView';
 import { PackView } from './components/PackView';
 import { GearLocker, LockerDatalists } from './components/GearLocker';
@@ -102,6 +103,7 @@ export default function App() {
             </main>
             <footer className="app-footer">
               {m.app.footer(state.library.items.length)}
+              <BuildStamp />
             </footer>
             {mode === 'plan' && ui.drawerGroup && <LineDrawer groupId={ui.drawerGroup} />}
           </div>

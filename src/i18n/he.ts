@@ -9,6 +9,7 @@ export const he: Messages = {
 
   app: {
     name: 'Middlemark',
+    builtAt: (when) => `גרסה שנבנתה ב־${when}`,
     footer: (items) => `נשמר במכשיר הזה · עובד גם בלי אינטרנט · ${count(items, 'פריט אחד', 'פריטים')} במלאי`,
     language: 'שפה',
   },

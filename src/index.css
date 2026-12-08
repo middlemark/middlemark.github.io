@@ -706,3 +706,15 @@ a.btn:hover { border-color: var(--ink-3); }
 }
 .map-recenter { position: absolute; top: 10px; right: 10px; z-index: 2; font-size: 13px; padding: 5px 10px; background: var(--card); border: 1px solid var(--rule); box-shadow: 0 1px 4px rgb(0 0 0 / 0.2); }
 .map-hint { position: absolute; inset: 0 0 auto; height: var(--map-h); box-sizing: border-box; z-index: 3; display: grid; place-items: center; padding: 20px; text-align: center; border-radius: 10px; background: rgb(0 0 0 / 0.45); color: #fff; font-weight: 700; pointer-events: none; }
+
+/* Phones: a gear row is two lines. The item button gets the full width, so names and
+   notes don't wrap word by word; the duplicate button and the climbers' checks go under it,
+   still in the climbers' columns. */
+@media (max-width: 560px) {
+  .matrix-row { row-gap: 2px; padding-top: 6px; padding-bottom: 4px; }
+  .matrix-row .row-head { display: contents; }
+  .matrix-row .row-label { grid-column: 1 / -1; margin-inline-start: 0; }
+  .matrix-row .row-dup { grid-column: 1; grid-row: 2; justify-self: start; }
+  .matrix-row .row-title { justify-content: space-between; }
+  .matrix-row .row-qty { margin-inline-start: auto; }
+}

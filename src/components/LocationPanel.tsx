@@ -372,7 +372,7 @@ export function LocationPanel() {
           <p className="location-note">{L10n.apart((distanceM(loc.parking, loc.base) / 1000).toLocaleString(m.numberLocale, { maximumFractionDigits: 1 }))}</p>
         )}
 
-        {trip.date && (loc.base || loc.parking) && <WeatherPanel point={(loc.base ?? loc.parking)!} date={trip.date} />}
+        <WeatherPanel />
 
         <button className="map-toggle" aria-expanded={mapOpen} onClick={() => setMapOpen(!mapOpen)}>
           🗺 {mapOpen ? L10n.hideMap : L10n.showMap}

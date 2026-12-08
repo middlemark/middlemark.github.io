@@ -46,9 +46,9 @@ describe('inventory in trips', () => {
   it('lists retired gear in the text summary and the spreadsheet', () => {
     const types = typeIndex(trip, lib);
     const title = en.alerts.retiredGear(1);
-    expect(tripSummary(trip, types, en, [old])).toContain(title);
+    expect(tripSummary(trip, types, en, { items: [old] })).toContain(title);
     expect(tripSummary(trip, types, en)).not.toContain(title);
-    expect(JSON.stringify(buildTripWorkbook(trip, types, en, [old]).sheets[0].rows)).toContain(title);
+    expect(JSON.stringify(buildTripWorkbook(trip, types, en, { items: [old] }).sheets[0].rows)).toContain(title);
   });
 
   it('leaves inventory links out of shared trips', () => {

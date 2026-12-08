@@ -18,7 +18,8 @@ const MIME: Record<Format, string> = {
 };
 
 export function ExportMenu() {
-  const { trip, types, library } = useTripView();
+  const { trip, types, library, forecast } = useTripView();
+  const extras = { items: library.items, weather: forecast.kind === 'done' ? forecast.day : undefined };
   const { toast } = useUI();
   const { m, locale } = useI18n();
   const E = m.export;
@@ -29,11 +30,11 @@ export function ExportMenu() {
       import('../export/workbook'),
       format === 'xlsx' ? import('../export/xlsx').then((m) => m.writeXlsx) : import('../export/ods').then((m) => m.writeOds),
     ]);
-    download(`${slug(trip.name)}.${format}`, writer(buildTripWorkbook(trip, types, m, library.items)), MIME[format]);
+    download(`${slug(trip.name)}.${format}`, writer(buildTripWorkbook(trip, types, m, extras)), MIME[format]);
   };
 
   const summary = async () => {
-    const text = tripSummary(trip, types, m, library.items);
+    const text = tripSummary(trip, types, m, extras);
     try {
       if (navigator.share) await navigator.share({ title: trip.name, text });
       else {

@@ -4,13 +4,15 @@ import { SUB_DOMAINS, type SectionId } from '../domain/types';
 import { attrText, carrierText, formatAlert, qtyText, typeText, useI18n } from '../i18n';
 import { formatDms, formatPoint } from '../geo/parse';
 import { useTripView } from '../state/tripContext';
+import { weatherText } from '../export/weatherText';
 
 const SECTIONS: SectionId[] = ['sport', 'multipitch', 'shared'];
 
 /** Print-only, crag-ready checklist. Respects the current view filter. */
 export function PrintSheet() {
-  const { trip, types, analysis, filter } = useTripView();
+  const { trip, types, analysis, filter, forecast } = useTripView();
   const { m } = useI18n();
+  const weather = forecast.kind === 'done' ? weatherText(forecast.day, m) : undefined;
   const P = m.print;
   const links = (trip.links ?? []).flatMap((l) => {
     const href = safeUrl(l.url);
@@ -45,6 +47,16 @@ export function PrintSheet() {
                 <b>{P.rescue}:</b> <bdi dir="ltr">{formatDms(trip.location.base)} · {formatPoint(trip.location.base)}</bdi>
               </span>
             )}
+          </p>
+        )}
+        {weather && (
+          <p className="print-location">
+            <span>
+              🌦 {m.weather.title(formatDate(trip.date))}: {weather.line}
+            </span>
+            {weather.warnings.map((w) => (
+              <b key={w}>⚠ {w}</b>
+            ))}
           </p>
         )}
         {links.length > 0 && (

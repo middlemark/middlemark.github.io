@@ -1,6 +1,8 @@
+import { weatherText } from './weatherText';
+import type { ExportExtras } from './summary';
 import { formatDate } from '../i18n/date';
 import { linkText, safeUrl } from '../domain/links';
-import { SUB_DOMAINS, type EquipmentType, type GearLockerItem, type SectionId, type TripPlan } from '../domain/types';
+import { SUB_DOMAINS, type EquipmentType, type SectionId, type TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
 import { formatDms, formatPoint, navLinks } from '../geo/parse';
 import { attrText, carrierText, formatAlert, typeText, type Messages } from '../i18n';
@@ -41,8 +43,8 @@ export interface Workbook {
 const SECTION_ORDER: SectionId[] = ['sport', 'multipitch', 'shared'];
 const link = (href: string): LinkCell => ({ text: href, href });
 
-/** `items` is the inventory, so gear past its retire-by date is in the alerts. */
-export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages, items: GearLockerItem[] = []): Workbook {
+/** With the inventory (retired gear alerts) and the trip day's forecast, when the app has them. */
+export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages, { items = [], weather }: ExportExtras = {}): Workbook {
   const { rows, totals, readiness, alerts, climbers } = analyze(trip, types, items);
   const name = (id: string | null) => trip.climbers.find((c) => c.id === id)?.name ?? '';
   const unitWord = (type: EquipmentType) => m.units[type.unit].word;
@@ -66,6 +68,9 @@ export function buildTripWorkbook(trip: TripPlan, types: Map<string, EquipmentTy
       const href = safeUrl(l.url);
       return href ? [{ cells: [S.link, { text: linkText({ ...l, url: href }), href }] }] : [];
     }),
+    ...(weather
+      ? [weatherText(weather, m)].flatMap((w) => [{ cells: [m.weather.title(formatDate(trip.date)), w.line] }, ...w.warnings.map((x) => ({ cells: ['', `⚠ ${x}`] }))])
+      : []),
     { cells: [] },
     { cells: [S.totals], style: 'section' },
     { cells: [S.waterPlanned, totals.waterL] },

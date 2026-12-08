@@ -19,6 +19,7 @@ import { GearLocker, LockerDatalists } from './components/GearLocker';
 import { PrintSheet } from './components/PrintSheet';
 import { SharedTripDialog } from './components/SharedTripDialog';
 import { WhoAmIDialog } from './components/WhoAmIDialog';
+import { useTripForecast } from './weather/useForecast';
 import { loadMe, saveMe, type Me } from './state/me';
 import { I18nContext, loadLocale, MESSAGES, saveLocale, type Locale } from './i18n';
 
@@ -59,12 +60,13 @@ export default function App() {
   }, [toastMsg]);
 
   const trip = activeTrip(state)!;
+  const forecast = useTripForecast(trip);
   const view = useMemo<TripView>(() => {
     const types = typeIndex(trip, state.library);
     const analysis = analyze(trip, types, state.library.items);
     const flagged = new Set(analysis.alerts.flatMap((a) => a.lineIds ?? []));
-    return { trip, library: state.library, types, analysis, flagged, filter };
-  }, [trip, state.library, filter]);
+    return { trip, library: state.library, types, analysis, flagged, filter, forecast };
+  }, [trip, state.library, filter, forecast]);
 
   // Close the drawer when its rows disappear (trip switch, removal).
   const drawerValid = drawerGroup !== null && trip.lines.some((l) => l.groupId === drawerGroup);

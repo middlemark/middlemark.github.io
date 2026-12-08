@@ -1,13 +1,24 @@
 import { safeUrl } from '../domain/links';
+import type { DayWeather } from '../weather/forecast';
+import { weatherText } from './weatherText';
 import { formatDate } from '../i18n/date';
 import { SUB_DOMAINS, type ChecklistLine, type EquipmentType, type GearLockerItem, type SectionId, type TripPlan } from '../domain/types';
 import { analyze } from '../engine/rules';
 import { formatDms, formatPoint, navLinks } from '../geo/parse';
 import { attrText, carrierText, formatAlert, qtyText, typeText, type Messages } from '../i18n';
 
+/** What the exports add when the app has it: the inventory and the forecast. */
+export interface ExportExtras {
+  items?: GearLockerItem[];
+  weather?: DayWeather;
+}
+
 /** Plain-text trip summary for messaging apps / notes. */
-/** `items` is the inventory, so gear past its retire-by date is in the alerts. */
-export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages, items: GearLockerItem[] = []): string {
+/**
+ * `items` is the inventory, so gear past its retire-by date is in the alerts; `weather` is the
+ * trip day's forecast, when one was loaded.
+ */
+export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>, m: Messages, { items = [], weather }: ExportExtras = {}): string {
   const { rows, totals, readiness, alerts, climbers } = analyze(trip, types, items);
   const out: string[] = [];
   out.push(`⛰ ${trip.name}${trip.crag ? ` — ${trip.crag}` : ''}`);
@@ -29,6 +40,10 @@ export function tripSummary(trip: TripPlan, types: Map<string, EquipmentType>, m
   for (const link of trip.links ?? []) {
     const href = safeUrl(link.url);
     if (href) out.push(`🔗 ${link.label?.trim() ? `${link.label.trim()}: ` : ''}${href}`);
+  }
+  if (weather) {
+    const w = weatherText(weather, m);
+    out.push(`🌦 ${m.weather.title(formatDate(trip.date))}: ${w.line}`, ...w.warnings.map((x) => `  ⚠ ${x}`));
   }
   if (alerts.length) {
     out.push('', m.summary.alerts);

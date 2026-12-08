@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { forecastUrl, forecastWindow, gustLevel, parseForecast, rainLevel } from './forecast';
+import { createTrip, typeIndex } from '../engine/allocation';
+import { tripSummary } from '../export/summary';
+import { buildTripWorkbook } from '../export/workbook';
+import { en } from '../i18n/en';
 
 const sample = {
   daily: {
@@ -52,5 +56,20 @@ describe('weather forecast', () => {
   it('rates gusts and rain', () => {
     expect([gustLevel(30), gustLevel(45), gustLevel(70)]).toEqual(['ok', 'warn', 'danger']);
     expect([rainLevel(0, 10), rainLevel(0.2, 50), rainLevel(4, 80)]).toEqual(['ok', 'warn', 'danger']);
+  });
+});
+
+describe('weather in exports', () => {
+  const lib = { items: [], customTypes: [], crags: [] };
+  const trip = { ...createTrip(lib), date: '2026-12-12' };
+  const types = typeIndex(trip, lib);
+  const weather = parseForecast(sample, '2026-12-12');
+
+  it('adds the forecast and its warnings to the summary and the spreadsheet', () => {
+    const text = tripSummary(trip, types, en, { weather });
+    expect(text).toContain('Gusts 45 km/h');
+    expect(text).toContain(en.weather.gustWarn.warn);
+    expect(tripSummary(trip, types, en)).not.toContain('Gusts');
+    expect(JSON.stringify(buildTripWorkbook(trip, types, en, { weather }).sheets[0].rows)).toContain('Rain 1.1 mm');
   });
 });

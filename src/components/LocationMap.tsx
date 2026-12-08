@@ -169,6 +169,14 @@ export default function LocationMap({ parking, base, picking, onPick, onSpot, fo
     sync('base', base);
   }, [parking, base, L10n.parking, L10n.base]);
 
+  /** Back to the trip's points: both in view, or centered on the one there is. */
+  const recenter = () => {
+    const instance = map.current;
+    if (!instance) return;
+    if (parking && base) instance.flyToBounds(L.latLngBounds([parking, base]).pad(0.4), { maxZoom: 16, duration: 0.6 });
+    else if (base ?? parking) instance.flyTo((base ?? parking)!, 15, { duration: 0.6 });
+  };
+
   useEffect(() => {
     if (focus && map.current) map.current.flyTo(focus.point, Math.max(map.current.getZoom(), 14), { duration: 0.6 });
   }, [focus]);
@@ -227,6 +235,11 @@ export default function LocationMap({ parking, base, picking, onPick, onSpot, fo
   return (
     <div className={`location-map ${picking ? 'picking' : ''}`}>
       <div className="map-canvas" ref={el} dir="ltr" role="application" aria-label={L10n.mapLabel} />
+      {(base || parking) && (
+        <button className="map-recenter" onClick={recenter} title={L10n.recenterHint} aria-label={L10n.recenterHint}>
+          ⌖ {L10n.recenter}
+        </button>
+      )}
       {twoFingers && (
         <div className="map-hint" aria-hidden>
           {L10n.twoFingers}

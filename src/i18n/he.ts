@@ -268,6 +268,8 @@ export const he: Messages = {
     kinds: { crag: 'קיר', area: 'אזור טיפוס', route_bottom: 'תחילת מסלול', climbing: 'טיפוס' },
     unnamedSpot: 'אתר טיפוס ללא שם',
     mapLabel: 'מפת מיקום הטיול',
+    recenter: 'לאתר',
+    recenterHint: 'חזרה לאתר ולחניה',
     twoFingers: 'כדי להזיז את המפה, משתמשים בשתי אצבעות',
   },
   crags: {

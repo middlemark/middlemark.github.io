@@ -271,6 +271,8 @@ export const en = {
     kinds: { crag: 'Crag', area: 'Climbing area', route_bottom: 'Route start', climbing: 'Climbing' } as Record<string, string>,
     unnamedSpot: 'Unnamed climbing spot',
     mapLabel: 'Map of the trip location',
+    recenter: 'Crag',
+    recenterHint: 'Back to the crag and parking',
     twoFingers: 'Use two fingers to move the map',
   },
   crags: {

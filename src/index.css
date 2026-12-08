@@ -765,3 +765,8 @@ a.btn:hover { border-color: var(--ink-3); }
 .sun-line.dark { color: var(--warn); font-weight: 600; }
 @media (max-width: 760px) { .sun-line { padding: 0 14px 12px; } }
 .field-note { color: var(--ink-3); font-size: 12px; line-height: 1.35; }
+/* Narrow phones: the who-am-I chip is icon only, so the actions row stays on one line. */
+@media (max-width: 420px) {
+  .me-chip { padding: 3px; }
+  .me-chip-text { display: none; }
+}

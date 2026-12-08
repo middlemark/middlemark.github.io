@@ -301,7 +301,9 @@ details:not([open]) > summary .chev::after { content: '▸'; }
   display: grid; justify-items: center; align-content: center; gap: 2px;
   border: none; background: none; padding: 5px 2px; border-radius: 8px; min-height: 44px; min-width: 0;
 }
-.cell:hover:not(:disabled) { background: #efe9dc; }
+button.cell:hover:not(:disabled) { background: #efe9dc; }
+/* Plan view shows packing status; it's marked in the pack view. */
+span.cell { cursor: default; }
 .cell.none { color: var(--rule); text-align: center; }
 .tick { width: 24px; height: 24px; border-radius: 7px; border: 2px solid #b8b2a4; background: var(--card); display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #fff; transition: background 0.12s, border-color 0.12s; }
 .cell.ready .tick, .pack-item.ready .tick { background: var(--ok); border-color: var(--ok); }

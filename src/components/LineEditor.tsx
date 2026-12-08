@@ -105,10 +105,6 @@ export function LineEditor({ line, type }: { line: ChecklistLine; type: Equipmen
       </label>
 
       <div className="editor-checks">
-        <label className="check big">
-          <input type="checkbox" checked={line.packed} disabled={line.qty <= 0 || !!lender} onChange={(e) => update({ packed: e.target.checked })} />
-          {E.packed}
-        </label>
         {teammates.length > 0 && (
           <label className="borrow-field">
             <span>{E.borrowedFrom}</span>

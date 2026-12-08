@@ -373,7 +373,7 @@ export const he: Messages = {
       pending: (check) => `ארוז, צריך בדיקה: ${check}`,
       todo: 'לא ארוז',
     },
-    packed: (label) => `${label} ארוז`,
+    packInPack: 'מסמנים אריזה במסך האריזה',
   },
 
   carrier: {
@@ -404,7 +404,6 @@ export const he: Messages = {
     qty: 'כמות',
     notes: 'הערות / מפרט',
     notesPlaceholder: 'מידה, מצב, איפה זה נמצא…',
-    packed: 'ארוז',
     borrowedFrom: 'מושאל מ־',
     notBorrowed: 'לא מושאל (אישי)',
     borrowedNote: (name) => `נלקח מ${name}, לכן לא נארז כאן.`,

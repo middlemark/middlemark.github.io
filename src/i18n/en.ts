@@ -376,7 +376,7 @@ export const en = {
       pending: (check: string) => `packed, needs check: ${check}`,
       todo: 'not packed',
     },
-    packed: (label: string) => `${label} packed`,
+    packInPack: 'Mark packing in the Pack view',
   },
 
   carrier: {
@@ -407,7 +407,6 @@ export const en = {
     qty: 'Qty',
     notes: 'Notes / specs',
     notesPlaceholder: 'Size, condition, where it’s stashed…',
-    packed: 'Packed',
     borrowedFrom: 'Borrowed from',
     notBorrowed: 'Not borrowed (own)',
     borrowedNote: (name: string) => `Uses ${name}'s, so it isn't packed here.`,

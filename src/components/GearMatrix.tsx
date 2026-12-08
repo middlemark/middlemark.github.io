@@ -109,7 +109,6 @@ function RowLabel({ group, name, qty }: { group: Group; name?: string; qty?: str
 }
 
 function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] }) {
-  const { dispatch } = useStore();
   const { flagged, analysis } = useTripView();
   const m = useT();
   const label = typeText(group.type, m);
@@ -152,19 +151,18 @@ function PersonalRow({ group, climbers }: { group: Group; climbers: Climber[] })
         const S = m.matrix.states;
         const status = { skip: S.skip, ready: S.ready, pending: S.pending(label.verify ?? ''), todo: S.todo }[state];
         return (
-          <button
+          // Packing status only: packing is marked in the pack view.
+          <span
             key={c.id}
             id={`line-${line.id}`}
+            role="img"
             className={`cell ${state} ${flagged.has(line.id) ? 'flagged' : ''}`}
-            disabled={skipped}
-            aria-pressed={line.packed}
             aria-label={`${c.name}: ${label.label} — ${status}`}
-            title={`${c.name}: ${status}${line.name ? ` · ${line.name}` : ''}${borrowers.get(c.id) ? ` · ${m.kit.alsoFor(borrowers.get(c.id)!)}` : ''}`}
-            onClick={() => dispatch({ type: 'line/update', id: line.id, patch: { packed: !line.packed } })}
+            title={`${c.name}: ${status}${line.name ? ` · ${line.name}` : ''}${borrowers.get(c.id) ? ` · ${m.kit.alsoFor(borrowers.get(c.id)!)}` : ''} · ${m.matrix.packInPack}`}
           >
             <span className="tick" aria-hidden="true" />
             {detail && <span className="cell-detail">{detail}</span>}
-          </button>
+          </span>
         );
       })}
       <span className={`row-done ${counted.length && done === counted.length ? 'all' : ''}`}>
@@ -208,29 +206,30 @@ function CarrierChip({ group, warn }: { group: Group; warn: boolean }) {
 }
 
 function TeamRow({ group }: { group: Group }) {
-  const { dispatch } = useStore();
   const { flagged, analysis } = useTripView();
   const m = useT();
   const { line, type } = group.rows[0];
   const skipped = line.qty <= 0;
   const state = skipped ? 'skip' : isReady(line, type) ? 'ready' : line.packed ? 'pending' : 'todo';
   const needsCarrier = !skipped && counts(group.rows[0], analysis.totals) && !line.carrier;
+  const S = m.matrix.states;
+  const status = { skip: S.skip, ready: S.ready, pending: S.pending(typeText(type, m).verify ?? ''), todo: S.todo }[state];
 
   return (
     <div className={`matrix-row team ${skipped ? 'skipped' : ''}`}>
       <RowLabel group={group} name={line.name.trim() || undefined} qty={skipped ? undefined : qtyText(line.qty, type, m)} />
       <CarrierPicker line={line} warn={needsCarrier} disabled={skipped} />
       <CarrierChip group={group} warn={needsCarrier} />
-      <button
+      {/* Packing status only: packing is marked in the pack view. */}
+      <span
         id={`line-${line.id}`}
+        role="img"
         className={`cell ${state} ${flagged.has(line.id) ? 'flagged' : ''}`}
-        disabled={skipped}
-        aria-pressed={line.packed}
-        aria-label={m.matrix.packed(typeText(type, m).label)}
-        onClick={() => dispatch({ type: 'line/update', id: line.id, patch: { packed: !line.packed } })}
+        aria-label={`${typeText(type, m).label} — ${status}`}
+        title={`${status} · ${m.matrix.packInPack}`}
       >
         <span className="tick" aria-hidden="true" />
-      </button>
+      </span>
     </div>
   );
 }
